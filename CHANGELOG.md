@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.6.0
+
+- **Heal Nearest heals the friend you point at first:** the friendly player under your mouse, or with a controller the game's soft target, when they're alive. Only with nobody pointed at does it go for the nearest friendly player as before. Heal Nearest and Buff Nearest macros you already have are brought up to date by themselves (outside combat).
+- **New: Rez Nearest** for priests, paladins, shamans and druids: brings back a dead friendly player, the one under your mouse, else the one you have targeted, else the nearest if they're dead. Offered once your character knows the spell (Resurrection, Redemption, Ancestral Spirit, Rebirth); added only when you ask, as a character macro.
+
 ## 0.5.0
 
 - **To bar:** a macro in your list but not on your bars has a To bar button that puts it on the first empty action button on screen, no dragging needed. Rows say "On your bars" once it's there.

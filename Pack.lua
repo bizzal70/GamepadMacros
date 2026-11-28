@@ -8,8 +8,8 @@ local addonName, ns = ...
 --
 -- Macros every character can share go in the account-wide General macros
 -- (120 slots), so they cost none of a character's 18. Only Heal Me, Heal
--- Nearest and Buff Nearest, whose spells are the class's, are character
--- macros.
+-- Nearest, Buff Nearest and Rez Nearest, whose spells are the class's, are
+-- character macros.
 --
 -- A macro has name, desc, how and body, and may have:
 --   general  true: an account-wide General macro
@@ -51,6 +51,14 @@ local BUFFS = {
     PALADIN = { spell = "Blessing of Might", casts = { "Blessing of Kings", "Blessing of Might" } },
 }
 
+-- The spell each class can bring a dead friend back with.
+local REZ = {
+    PRIEST = { spell = "Resurrection", casts = { "Resurrection" } },
+    PALADIN = { spell = "Redemption", casts = { "Redemption" } },
+    SHAMAN = { spell = "Ancestral Spirit", casts = { "Ancestral Spirit" } },
+    DRUID = { spell = "Rebirth", casts = { "Rebirth" } },
+}
+
 -- The best of `entry.casts` this character knows (else the first spell).
 local function BestKnown(entry)
     for _, spell in ipairs(entry.casts) do
@@ -64,10 +72,31 @@ end
 -- "nearest friendly player" moves on to the next one when the nearest is
 -- already targeted, so the target is set aside first (in the focus) and
 -- put back afterwards.
+--
+-- First, though, the friend you're pointing at: under the mouse, or (with a
+-- controller) the game's soft target, when they're alive. Then the macro
+-- stops there and your target is never touched.
+local MACRO_LIMIT = 255
 function ns.NearestBody(entry)
     local cast = BestKnown(entry)
-    return ("#showtooltip %s\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] %s\n/target focus\n/clearfocus")
-        :format(cast, cast)
+    local nearest = ("/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] %s\n/target focus\n/clearfocus"):format(cast)
+    local first = "[@mouseover,help,nodead][@softfriend,help,nodead]"
+    local body = ("#showtooltip %s\n/cast %s %s\n/stopmacro %s\n%s"):format(cast, first, cast, first, nearest)
+    if #body > MACRO_LIMIT then
+        -- A long spell name: the mouseover alone, to stay within the game's limit.
+        first = "[@mouseover,help,nodead]"
+        body = ("#showtooltip %s\n/cast %s %s\n/stopmacro %s\n%s"):format(cast, first, cast, first, nearest)
+    end
+    return body
+end
+
+-- Rez Nearest: a dead friend under the mouse, else the one you have
+-- targeted, else the nearest friendly player if they're dead.
+function ns.RezBody(entry)
+    local cast = BestKnown(entry)
+    local first = "[@mouseover,help,dead][help,dead]"
+    return ("#showtooltip %s\n/cast %s %s\n/stopmacro %s\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,dead] %s\n/target focus\n/clearfocus")
+        :format(cast, first, cast, first, cast)
 end
 
 -- Heal Me's text: the best heal this character knows, by name (a priest's
@@ -386,8 +415,8 @@ function ns.List()
         list[#list + 1] = { name = "Heal Me", desc = heal.spell .. " on a friend you have targeted, else yourself",
             how = "With a friendly player targeted, heals them. Otherwise it heals you: with nothing targeted, with an enemy targeted (your target stays on the enemy), or with a dead friend targeted. No need to aim at your own frame.",
             spells = { heal.spell }, body = ns.HealBody(heal) }
-        list[#list + 1] = { name = "Heal Nearest", desc = heal.spell .. " on the closest friendly player",
-            how = "Heals the friendly player nearest to you, never yourself (Heal Me is for that). With nobody else near, nothing is cast. Your own target is put back straight afterwards, so you can keep fighting. It uses the game's focus to do that, so any focus you had set is cleared.",
+        list[#list + 1] = { name = "Heal Nearest", desc = heal.spell .. " on the friend you point at, else the closest friendly player",
+            how = "Heals the friendly player under your mouse (or, with a controller, your soft target) if there is one. Otherwise it heals the friendly player nearest to you, never yourself (Heal Me is for that); with nobody else near, nothing is cast. Your own target is put back straight afterwards, so you can keep fighting. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { heal.spell }, body = ns.NearestBody(heal) }
     end
     local buff = BUFFS[class]
@@ -395,6 +424,12 @@ function ns.List()
         list[#list + 1] = { name = "Buff Nearest", desc = buff.spell .. " on the closest friendly player",
             how = "Puts your best buff on the friendly player nearest to you, never yourself. With nobody else near, nothing is cast. Your own target is put back straight afterwards. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { buff.spell }, body = ns.NearestBody(buff) }
+    end
+    local rez = REZ[class]
+    if rez then
+        list[#list + 1] = { name = "Rez Nearest", desc = rez.spell .. " on a dead friend",
+            how = "Brings back a dead friendly player: the one under your mouse, else the one you have targeted, else the nearest friendly player if they're dead. Your own target is put back straight afterwards. It uses the game's focus to do that, so any focus you had set is cleared.",
+            spells = { rez.spell }, body = ns.RezBody(rez) }
     end
     list[#list + 1] = { name = ns.QUEST_ITEM, general = true, icon = "INV_Misc_Note_06",
         desc = "Uses the quest item in your bags",
