@@ -531,3 +531,15 @@ do
         "on an English client the macros still say Holy Light")
     check(ns.Status(Entry("Heal Me")) == "ready" and ns.Status(Entry("Buff Nearest")) == "ready", "and are offered as before")
 end
+
+-- On an English client, a spell is known by its English name only.
+do
+    local realLocale = GetLocale
+    GetLocale = function() return "enUS" end
+    local realIsPlayerSpell = IsPlayerSpell
+    IsPlayerSpell = function() return true end
+    check(not ns.Knows("Some Spell Nobody Knows") and not ns.Knows("Rebirth") == not ns.KnowsByName("Rebirth"),
+        "on an English client, a spell ID never makes an unknown spell count as known")
+    GetLocale, IsPlayerSpell = realLocale, realIsPlayerSpell
+end
+

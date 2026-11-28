@@ -45,8 +45,19 @@ end
 -- name the client gives that ID (ns.SpellID / ns.LocalSpellName in
 -- Pack.lua). The English answer comes first, so an English client is
 -- answered exactly as before.
+-- Whether the game is in English: there, a spell is known by its English
+-- name or not at all, exactly as before spell IDs were added (an ID that
+-- turns out to be another spell on Forever can't offer a wrong macro).
+local function EnglishClient()
+    if type(GetLocale) ~= "function" then return false end
+    local ok, locale = pcall(GetLocale)
+    return ok and type(locale) == "string" and locale:sub(1, 2) == "en"
+end
+ns.EnglishClient = EnglishClient
+
 function ns.Knows(name)
     if ns.KnowsByName(name) then return true end
+    if EnglishClient() then return false end
     local id = ns.SpellID and ns.SpellID(name)
     if not id then return false end
     if type(IsPlayerSpell) == "function" then
