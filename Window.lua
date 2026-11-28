@@ -133,6 +133,12 @@ local function Icon(macro)
     if spell and C_Spell and C_Spell.GetSpellTexture then
         local ok, icon = pcall(C_Spell.GetSpellTexture, spell)
         if ok and icon then return icon end
+        -- A client in another language doesn't know the English name: by ID.
+        local id = ns.SpellID and ns.SpellID(spell)
+        if id then
+            local okID, iconByID = pcall(C_Spell.GetSpellTexture, id)
+            if okID and iconByID then return iconByID end
+        end
     end
     return QUESTION_MARK
 end

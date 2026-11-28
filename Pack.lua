@@ -33,6 +33,55 @@ function ns.ControllerInUse()
     return ns.controllerUsed
 end
 
+-- Spell IDs for the spells below, by their English names, so a client in
+-- another language works too: the client's own name for the ID is used
+-- beside the English one (never in its place). These are the original
+-- game's IDs (rank 1) and unverified on Forever; an ID the client doesn't
+-- know just gives nothing and the English name is used as before.
+local SPELL_IDS = {
+    ["Holy Light"] = 635, ["Lesser Heal"] = 2050, ["Heal"] = 2054,
+    ["Healing Touch"] = 5185, ["Healing Wave"] = 331,
+    ["Power Word: Fortitude"] = 1243, ["Arcane Intellect"] = 1459, ["Mark of the Wild"] = 1126,
+    ["Blessing of Might"] = 19740, ["Blessing of Kings"] = 20217,
+    ["Resurrection"] = 2006, ["Redemption"] = 7328, ["Ancestral Spirit"] = 2008, ["Rebirth"] = 20484,
+}
+-- Spells some items cast, and the Well Fed buff, by ID.
+local FOOD_SPELL, DRINK_SPELL, POTION_SPELL, WELL_FED_SPELL = 433, 430, 439, 19705
+
+function ns.SpellID(name)
+    return SPELL_IDS[name]
+end
+
+-- The client's name for a spell ID, or nil (no such spell, not loaded yet,
+-- a secret value, or the lookup failed).
+local function SpellNameByID(id)
+    if not (id and C_Spell and C_Spell.GetSpellName) then return nil end
+    local ok, name = pcall(C_Spell.GetSpellName, id)
+    if ok and name ~= nil and not (issecretvalue and issecretvalue(name)) and type(name) == "string" and name ~= "" then
+        return name
+    end
+end
+ns.SpellNameByID = SpellNameByID
+
+-- The client's own name for a spell given by its English name, when it is
+-- a different name (a client in another language); else nil.
+function ns.LocalSpellName(name)
+    local localName = SpellNameByID(SPELL_IDS[name])
+    if localName and localName ~= name then return localName end
+end
+
+-- The name to write in a macro for a spell given by its English name: the
+-- English name when the character knows it by that name (always, on an
+-- English client), else the client's own name if the character knows the
+-- spell, else the English name.
+local function CastName(name)
+    local localName = ns.LocalSpellName(name)
+    if not localName or ns.KnowsByName(name) then return name end
+    if ns.Knows(name) then return localName end
+    return name
+end
+ns.CastName = CastName
+
 -- The heal each class can cast on itself, from level 1, best first. A
 -- priest learns Heal later: its line casts it once known, else Lesser Heal
 -- goes off.
@@ -59,12 +108,13 @@ local REZ = {
     DRUID = { spell = "Rebirth", casts = { "Rebirth" } },
 }
 
--- The best of `entry.casts` this character knows (else the first spell).
+-- The best of `entry.casts` this character knows (else the first spell),
+-- as the name to write in the macro.
 local function BestKnown(entry)
     for _, spell in ipairs(entry.casts) do
-        if ns.Knows(spell) then return spell end
+        if ns.Knows(spell) then return CastName(spell) end
     end
-    return entry.spell
+    return CastName(entry.spell)
 end
 
 -- Heal Nearest and Buff Nearest: the spell on the closest friendly player,
@@ -87,6 +137,11 @@ function ns.NearestBody(entry)
         first = "[@mouseover,help,nodead]"
         body = ("#showtooltip %s\n/cast %s %s\n/stopmacro %s\n%s"):format(cast, first, cast, first, nearest)
     end
+    if #body > MACRO_LIMIT then
+        -- Longer still (a long name in another language): a plain
+        -- #showtooltip, which shows the spell the macro casts anyway.
+        body = ("#showtooltip\n/cast %s %s\n/stopmacro %s\n%s"):format(first, cast, first, nearest)
+    end
     return body
 end
 
@@ -95,18 +150,30 @@ end
 function ns.RezBody(entry)
     local cast = BestKnown(entry)
     local first = "[@mouseover,help,dead][help,dead]"
-    return ("#showtooltip %s\n/cast %s %s\n/stopmacro %s\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,dead] %s\n/target focus\n/clearfocus")
-        :format(cast, first, cast, first, cast)
+    local text = "#showtooltip %s\n/cast %s %s\n/stopmacro %s\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,dead] %s\n/target focus\n/clearfocus"
+    local body = text:format(cast, first, cast, first, cast)
+    if #body > MACRO_LIMIT then
+        -- A long spell name (another language): the targeted friend alone
+        -- first, to stay within the game's limit.
+        first = "[help,dead]"
+        body = text:format(cast, first, cast, first, cast)
+    end
+    if #body > MACRO_LIMIT then
+        -- Longer still: a plain #showtooltip.
+        body = ("#showtooltip\n/cast %s %s\n/stopmacro %s\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,dead] %s\n/target focus\n/clearfocus")
+            :format(first, cast, first, cast)
+    end
+    return body
 end
 
 -- Heal Me's text: the best heal this character knows, by name (a priest's
 -- Heal once learned, else Lesser Heal). Casting by name casts the highest
 -- rank learned (checked in Forever's combat log 2026-11-22).
 function ns.HealBody(heal)
-    local cast = heal.spell
+    local cast = CastName(heal.spell)
     for _, spell in ipairs(heal.casts) do
         if ns.Knows(spell) then
-            cast = spell
+            cast = CastName(spell)
             break
         end
     end
@@ -159,6 +226,14 @@ local function IsFoodOrDrink(id)
     if not (C_Item and C_Item.GetItemInfoInstant) then return false end
     local ok, _, _, _, _, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
     return ok and classID == 0 and subclassID == 5
+end
+
+-- Whether the item is in the game's Bandage category (consumable class 0,
+-- subclass 7), whatever the client calls First Aid.
+local function IsBandage(id)
+    if not (C_Item and C_Item.GetItemInfoInstant) then return false end
+    local ok, _, _, _, _, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
+    return ok and classID == 0 and subclassID == 7
 end
 
 -- What is in the bags that has a use: { { id =, spell =, level =, min = } },
@@ -251,8 +326,18 @@ function ns.BestBagItem(spells)
     return best
 end
 
-local BANDAGE = { ["First Aid"] = true }
+-- Bandages: what casts "First Aid", or anything in the Bandage category.
+local function BANDAGE(id, spell)
+    return spell == "First Aid" or IsBandage(id)
+end
 local DRINK_SPELLS = { ["Drink"] = true, ["Refreshment"] = true }
+-- A spell name that is the client's own name for this spell ID.
+local function IsSpellByID(spell, id)
+    return type(spell) == "string" and spell == SpellNameByID(id)
+end
+local function IsDrinkSpell(spell)
+    return DRINK_SPELLS[spell] or IsSpellByID(spell, DRINK_SPELL)
+end
 
 -- Buff food and drink (the ones that make you "Well Fed") are kept for when
 -- you want the buff: Eat & Drink skips anything whose tooltip mentions it.
@@ -264,11 +349,16 @@ local function GivesBuff(id)
     local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
     if not (ok and type(data) == "table" and type(data.lines) == "table" and #data.lines > 0) then return false end
     local buff = false
+    -- "well fed", and the client's own name for the buff (another language).
+    local wellFed = SpellNameByID(WELL_FED_SPELL)
+    wellFed = wellFed and wellFed:lower()
     for _, line in ipairs(data.lines) do
         local text = line.leftText
-        if type(text) == "string" and not (issecretvalue and issecretvalue(text))
-                and text:lower():find("well fed", 1, true) then
-            buff = true
+        if type(text) == "string" and not (issecretvalue and issecretvalue(text)) then
+            local lower = text:lower()
+            if lower:find("well fed", 1, true) or (wellFed and lower:find(wellFed, 1, true)) then
+                buff = true
+            end
         end
     end
     givesBuff[id] = buff
@@ -280,14 +370,18 @@ end
 -- Forever calls eating "Nutritious Food"; never buff food.
 local function FOOD(id, spell)
     if GivesBuff(id) then return false end
-    if spell == "Food" or spell == "Refreshment" then return true end
-    return not DRINK_SPELLS[spell] and IsFoodOrDrink(id)
+    if spell == "Food" or spell == "Refreshment" or IsSpellByID(spell, FOOD_SPELL) then return true end
+    return not IsDrinkSpell(spell) and IsFoodOrDrink(id)
 end
 -- Plain drink: what casts "Drink" (or "Refreshment"); never a buff drink.
 local function DRINK(id, spell)
-    return DRINK_SPELLS[spell] and not GivesBuff(id)
+    return IsDrinkSpell(spell) and not GivesBuff(id)
 end
-local POTION = { ["Healing Potion"] = true }
+-- Healing potions: what casts "Healing Potion", or the client's own name
+-- for it.
+local function POTION(id, spell)
+    return spell == "Healing Potion" or IsSpellByID(spell, POTION_SPELL)
+end
 local HEARTHSTONE = 6948
 
 -- A body that uses one item, or says in chat that there is none.
@@ -412,22 +506,22 @@ function ns.List()
     local list = {}
     local heal = HEALS[class]
     if heal then
-        list[#list + 1] = { name = "Heal Me", desc = heal.spell .. " on a friend you have targeted, else yourself",
+        list[#list + 1] = { name = "Heal Me", desc = CastName(heal.spell) .. " on a friend you have targeted, else yourself",
             how = "With a friendly player targeted, heals them. Otherwise it heals you: with nothing targeted, with an enemy targeted (your target stays on the enemy), or with a dead friend targeted. No need to aim at your own frame.",
             spells = { heal.spell }, body = ns.HealBody(heal) }
-        list[#list + 1] = { name = "Heal Nearest", desc = heal.spell .. " on the friend you point at, else the closest friendly player",
+        list[#list + 1] = { name = "Heal Nearest", desc = CastName(heal.spell) .. " on the friend you point at, else the closest friendly player",
             how = "Heals the friendly player under your mouse (or, with a controller, your soft target) if there is one. Otherwise it heals the friendly player nearest to you, never yourself (Heal Me is for that); with nobody else near, nothing is cast. Your own target is put back straight afterwards, so you can keep fighting. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { heal.spell }, body = ns.NearestBody(heal) }
     end
     local buff = BUFFS[class]
     if buff then
-        list[#list + 1] = { name = "Buff Nearest", desc = buff.spell .. " on the closest friendly player",
+        list[#list + 1] = { name = "Buff Nearest", desc = CastName(buff.spell) .. " on the closest friendly player",
             how = "Puts your best buff on the friendly player nearest to you, never yourself. With nobody else near, nothing is cast. Your own target is put back straight afterwards. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { buff.spell }, body = ns.NearestBody(buff) }
     end
     local rez = REZ[class]
     if rez then
-        list[#list + 1] = { name = "Rez Nearest", desc = rez.spell .. " on a dead friend",
+        list[#list + 1] = { name = "Rez Nearest", desc = CastName(rez.spell) .. " on a dead friend",
             how = "Brings back a dead friendly player: the one under your mouse, else the one you have targeted, else the nearest friendly player if they're dead. Your own target is put back straight afterwards. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { rez.spell }, body = ns.RezBody(rez) }
     end

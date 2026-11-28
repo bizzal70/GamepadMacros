@@ -422,3 +422,112 @@ do
     Fire("GAME_PAD_ACTIVE_CHANGED", false)
     check(ns.db.lastPad == false, "and so is the mouse")
 end
+
+-- 0.6.2: a client in another language (German here). The English spell
+-- names mean nothing to it; the spells are found by their IDs, and the
+-- macros are written with the German names.
+do
+    local saved = { name = C_Spell.GetSpellName, ids = SPELL_IDS, known = KNOWN, isPlayerSpell = IsPlayerSpell,
+        category = CATEGORY, getInstant = C_Item.GetItemInfoInstant }
+    local DE = {
+        [635] = "Heiliges Licht", [2050] = "Geringes Heilen", [2054] = "Heilen", [5185] = "Heilende Berührung",
+        [331] = "Welle der Heilung", [1243] = "Machtwort: Seelenstärke", [1459] = "Arkane Intelligenz",
+        [1126] = "Mal der Wildnis", [19740] = "Segen der Macht", [20217] = "Segen der Könige",
+        [2006] = "Auferstehung", [7328] = "Erlösung", [2008] = "Geist der Ahnen", [20484] = "Wiedergeburt",
+        [433] = "Essen", [430] = "Trinken", [439] = "Heiltrank", [19705] = "Wohlgenährt",
+    }
+    C_Spell.GetSpellName = function(id) return DE[id] end
+    -- The client knows its spells by their German names only.
+    local function LearnDE(...)
+        for _, id in ipairs({ ... }) do SPELL_IDS[DE[id]] = id; KNOWN[id] = true end
+    end
+    SPELL_IDS, KNOWN = {}, {}
+    CLASS = "PALADIN"
+    LearnDE(635, 19740, 7328)
+    local function Entry(name)
+        for _, macro in ipairs(ns.List()) do if macro.name == name then return macro end end
+    end
+    for _, name in ipairs({ "Heal Me", "Heal Nearest", "Buff Nearest", "Rez Nearest" }) do
+        check(not Has(name) and ns.Status(Entry(name)) == "ready", name .. " is offered on a German client once the spell is known")
+    end
+    check(Entry("Heal Me").body == "#showtooltip\n/cast [help,nodead][@player] Heiliges Licht",
+        "Heal Me casts the German name: " .. Entry("Heal Me").body)
+    check(Entry("Heal Nearest").body == "#showtooltip Heiliges Licht\n/cast [@mouseover,help,nodead] Heiliges Licht\n/stopmacro [@mouseover,help,nodead]\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] Heiliges Licht\n/target focus\n/clearfocus",
+        "so does Heal Nearest (the longer name keeps the mouseover only, to fit)")
+    check(Entry("Buff Nearest").body:find("/cast [help,nodead] Segen der Macht", 1, true), "Buff Nearest casts the German blessing the paladin knows")
+    check(Entry("Rez Nearest").body:find("/cast [help,dead] Erlösung", 1, true), "Rez Nearest casts Erlösung")
+    check(Entry("Heal Me").desc:find("^Heiliges Licht on a friend"), "the description names the spell as the client does")
+    SlashCmdList.GAMEPADMACROS("add")
+    check(Has("Heal Me") and Body("Heal Me") == "#showtooltip\n/cast [help,nodead][@player] Heiliges Licht", "and it is added with the German name")
+    SlashCmdList.GAMEPADMACROS("remove")
+    -- Known only by the German name (no IsPlayerSpell to ask by ID).
+    IsPlayerSpell = nil
+    check(ns.Knows("Holy Light") and ns.Knows("Blessing of Might") and not ns.Knows("Blessing of Kings"),
+        "a spell known by its German name counts as known; one the client has no name for does not")
+    IsPlayerSpell = saved.isPlayerSpell
+    -- Known only by ID (the client gives no name for it yet).
+    SPELL_IDS = {}
+    check(ns.Knows("Holy Light") and not ns.Knows("Heal"), "a spell learned by its ID counts as known")
+    -- A priest who knows Lesser Heal only, then Heal too; and one who knows neither.
+    CLASS = "PRIEST"
+    SPELL_IDS, KNOWN = {}, {}
+    local status, missing = ns.Status(Entry("Heal Me"))
+    check(status == "needs" and missing == "Geringes Heilen", "a spell not learned yet is named as the client names it: " .. tostring(missing))
+    LearnDE(2050, 1243, 2006)
+    check(Entry("Heal Me").body == "#showtooltip\n/cast [help,nodead][@player] Geringes Heilen", "a priest heals with Geringes Heilen")
+    LearnDE(2054)
+    check(Entry("Heal Me").body == "#showtooltip\n/cast [help,nodead][@player] Heilen", "and with Heilen once learned")
+    for _, macro in ipairs(ns.List()) do
+        local body = macro.Body and macro.Body() or macro.body
+        check(#body <= 255, macro.name .. " fits the game's macro size with German names (" .. #body .. ")")
+    end
+    check(Entry("Buff Nearest").body:find("Machtwort: Seelenstärke", 1, true), "Buff Nearest casts Machtwort: Seelenstärke")
+    local long = ns.RezBody({ spell = "Geist der Ahnen der Alten", casts = { "Geist der Ahnen der Alten" } })
+    check(#long <= 255 and not long:find("@mouseover", 1, true) and long:find("[help,dead] Geist der Ahnen der Alten", 1, true),
+        "a long rez name drops the mouseover to stay within the limit: " .. #long)
+    -- Names longer still in bytes (letters outside English take two each).
+    local veryLong = string.rep("\208\175", 22)
+    local heal = ns.NearestBody({ spell = veryLong, casts = { veryLong } })
+    local rez = ns.RezBody({ spell = veryLong, casts = { veryLong } })
+    check(#heal <= 255 and heal:find("^#showtooltip\n") and heal:find("[help,nodead] " .. veryLong, 1, true),
+        "a very long name still fits Heal Nearest, with a plain #showtooltip: " .. #heal)
+    check(#rez <= 255 and rez:find("^#showtooltip\n") and rez:find("[help,dead] " .. veryLong, 1, true),
+        "and Rez Nearest: " .. #rez)
+    CLASS = "PALADIN"
+
+    -- Bag items with German spell names.
+    BAGS[0] = {
+        [1] = { itemID = 3001 },   -- a bandage casting "Erste Hilfe"
+        [2] = { itemID = 3002 },   -- a healing potion casting "Heiltrank"
+        [3] = { itemID = 3003 },   -- plain food casting "Essen"
+        [4] = { itemID = 3004 },   -- buff food casting "Essen" (makes you Wohlgenährt)
+        [5] = { itemID = 3005 },   -- a drink casting "Trinken", in Food & Drink
+    }
+    ITEM_SPELLS[3001], ITEM_SPELLS[3002], ITEM_SPELLS[3003], ITEM_SPELLS[3004], ITEM_SPELLS[3005] =
+        "Erste Hilfe", "Heiltrank", "Essen", "Essen", "Trinken"
+    ITEM_LEVELS[3001], ITEM_LEVELS[3002], ITEM_LEVELS[3003], ITEM_LEVELS[3004], ITEM_LEVELS[3005] =
+        { 10, 1 }, { 10, 1 }, { 5, 1 }, { 15, 1 }, { 5, 1 }
+    CATEGORY = { [3001] = { 0, 7 }, [3005] = { 0, 5 } }
+    C_Item.GetItemInfoInstant = function(id) local c = CATEGORY[id]; if c then return id, "Verbrauchbar", "", "", 0, c[1], c[2] end end
+    C_TooltipInfo = { GetItemByID = function(id)
+        return { lines = { { leftText = "item" }, { leftText = id == 3004 and "Benutzen: Wenn Ihr mindestens 10 Sek. esst, werdet Ihr Wohlgenährt." or "Benutzen: Stellt Gesundheit wieder her." } } }
+    end }
+    ns.eatStep = "food"
+    Fire("BAG_UPDATE_DELAYED")
+    check(ns.BandageBody() == "#showtooltip item:3001\n/use item:3001", "a bandage is found by its Bandage category")
+    check(ns.PotionBody() == "#showtooltip item:3002\n/use item:3002", "a healing potion is found by the German name of its spell")
+    local food, drink = ns.FoodAndDrink()
+    check(food == 3003, "food is found by the German name of eating, and Wohlgenährt buff food is skipped: " .. tostring(food))
+    check(drink == 3005, "a drink is found by the German name of drinking, and not taken for food")
+    C_TooltipInfo = nil
+
+    -- Back to the English client: English names, exactly as before.
+    C_Spell.GetSpellName, SPELL_IDS, KNOWN, IsPlayerSpell = saved.name, saved.ids, saved.known, saved.isPlayerSpell
+    CATEGORY, C_Item.GetItemInfoInstant = saved.category, saved.getInstant
+    BAGS[0] = nil
+    Fire("BAG_UPDATE_DELAYED")
+    SlashCmdList.GAMEPADMACROS("remove")
+    check(Entry("Heal Me").body == "#showtooltip\n/cast [help,nodead][@player] Holy Light" and Entry("Heal Me").desc:find("^Holy Light"),
+        "on an English client the macros still say Holy Light")
+    check(ns.Status(Entry("Heal Me")) == "ready" and ns.Status(Entry("Buff Nearest")) == "ready", "and are offered as before")
+end

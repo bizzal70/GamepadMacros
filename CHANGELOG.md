@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.6.2
+
+- Works on non-English game clients too: Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are offered once your character knows the spell, and cast it by the name your game uses (for example "Heiliges Licht" on a German client). Bandage, Potion and Eat & Drink find your bandages, healing potions, food and drink, and still leave Well Fed food for you, in any language.
+- Nothing changes on an English client: your macros stay exactly as they are.
+
 ## 0.6.1
 
 - The minimap button can be turned on or off in Esc > Options > AddOns > GamepadMacros, not only with `/gpm button`.

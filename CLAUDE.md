@@ -24,6 +24,12 @@ Ready-made macros for controller and Steam Deck players. One addon, one reposito
 
 See MacroKit's CLAUDE.md: Forever is Retail-based (Midnight 12.x API), TOC interface 16001, secret values active in combat, wrap first-time API use in `pcall`.
 
+## Other languages (0.6.2, 2026-11-28)
+
+- Union, never replace: every English name stays, and the client's own name from a spell ID is ADDED. `SPELL_IDS` in Pack.lua (English name -> rank-1 ID of the original game, unverified on Forever) for HEALS/BUFFS/REZ. `ns.Knows(name)` (Core.lua) = `ns.KnowsByName(name)` (the old check, asked first) OR `IsPlayerSpell(id)` OR knows `ns.LocalSpellName(name)`. Macro text and descriptions use `CastName(name)`: English when known by the English name (always on an English client), else the localized name if known, else English, so English bodies are byte-identical and no existing macro is rewritten. `ns.Status` names a missing spell as the client does. Window icons fall back to `GetSpellTexture(id)`.
+- Length: NearestBody/RezBody drop the soft target / mouseover and then the name after `#showtooltip` when over 255 bytes (German "Heiliges Licht" already drops the soft target).
+- Items: bandages also by `GetItemInfoInstant` class 0 subclass 7; potions also by the name of spell 439; food/drink also by spells 433/430; Well Fed also by the lower-cased name of spell 19705. Tests: a fake German client at the end of `tests/test_gamepadmacros.lua`.
+
 ## Controller B closes windows (2026-11-22)
 
 - `ns.CloseWithPadB(window, name)` in PadClose.lua (first in the TOC): every window listed in `UISpecialFrames` also calls it. While the window is shown, `SetOverrideBinding(window, true, "PAD2", "CLICK <name>PadClose:LeftButton")` points the controller's B at an invisible, mouse-disabled button that hides it; `ClearOverrideBindings(window)` on hide. On PLAYER_REGEN_DISABLED (still allowed then) every override is cleared, so B is never borrowed in a fight; PLAYER_REGEN_ENABLED borrows it again for open windows. Any new window: add it to UISpecialFrames and call `ns.CloseWithPadB` right after. Not yet confirmed in game.

@@ -28,7 +28,7 @@ end
 
 -- Whether this character knows a spell, by name. If the client cannot say,
 -- the answer is yes, so nothing is held back for good.
-function ns.Knows(name)
+function ns.KnowsByName(name)
     if not (C_Spell and C_Spell.GetSpellInfo) then return true end
     local ok, info = pcall(C_Spell.GetSpellInfo, name)
     if not ok then return true end
@@ -38,6 +38,23 @@ function ns.Knows(name)
         if ok2 and known ~= nil then return known and true or false end
     end
     return true
+end
+
+-- Whether this character knows a spell given by its English name: by that
+-- name, or (on a client in another language) by the spell's ID, or by the
+-- name the client gives that ID (ns.SpellID / ns.LocalSpellName in
+-- Pack.lua). The English answer comes first, so an English client is
+-- answered exactly as before.
+function ns.Knows(name)
+    if ns.KnowsByName(name) then return true end
+    local id = ns.SpellID and ns.SpellID(name)
+    if not id then return false end
+    if type(IsPlayerSpell) == "function" then
+        local ok, known = pcall(IsPlayerSpell, id)
+        if ok and known == true then return true end
+    end
+    local localName = ns.LocalSpellName and ns.LocalSpellName(name)
+    return localName ~= nil and ns.KnowsByName(localName) == true
 end
 
 function ns.Exists(name)
@@ -59,7 +76,7 @@ end
 function ns.Status(macro)
     if ns.Exists(macro.name) then return "have" end
     for _, spell in ipairs(macro.spells or {}) do
-        if not ns.Knows(spell) then return "needs", spell end
+        if not ns.Knows(spell) then return "needs", (ns.LocalSpellName and ns.LocalSpellName(spell)) or spell end
     end
     local missing = macro.needs and macro.needs()
     if missing then return "needs", missing end
