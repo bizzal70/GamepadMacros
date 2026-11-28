@@ -460,6 +460,18 @@ local function RegisterSettings()
         if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
         if not ns.WindowShown() then ns.ToggleWindow() end
     end)
+    -- The minimap button, without typing /gpm button.
+    local tick = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    tick:SetPoint("TOPLEFT", open, "BOTTOMLEFT", 0, -12)
+    local tickLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    tickLabel:SetPoint("LEFT", tick, "RIGHT", 4, 0)
+    tickLabel:SetText("Show the minimap button (once a controller is used)")
+    tick:SetScript("OnClick", function(self)
+        ns.db.minimapButton = self:GetChecked() and true or false
+        ns.UpdateMinimapButton()
+    end)
+    panel:SetScript("OnShow", function() if ns.db then tick:SetChecked(ns.db.minimapButton and true or false) end end)
+    ns.settingsMinimapTick = tick
     local category = Settings.RegisterCanvasLayoutCategory(panel, "GamepadMacros")
     Settings.RegisterAddOnCategory(category)
 end

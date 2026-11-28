@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.6.1
+
+- The minimap button can be turned on or off in Esc > Options > AddOns > GamepadMacros, not only with `/gpm button`.
+- On a handheld the minimap button is back straight after a /reload or login: GamepadMacros remembers that the controller was the last thing used on this computer.
+
 ## 0.6.0
 
 - **Heal Nearest heals the friend you point at first:** the friendly player under your mouse, or with a controller the game's soft target, when they're alive. Only with nobody pointed at does it go for the nearest friendly player as before. Heal Nearest and Buff Nearest macros you already have are brought up to date by themselves (outside combat).

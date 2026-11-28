@@ -415,3 +415,10 @@ do
     check(rez.spells[1] == "Redemption", "and it waits until Redemption is learned")
 end
 
+-- 0.6.1: the last input used is remembered for the minimap button.
+do
+    Fire("GAME_PAD_ACTIVE_CHANGED", true)
+    check(ns.db.lastPad == true, "a controller used is remembered on this computer")
+    Fire("GAME_PAD_ACTIVE_CHANGED", false)
+    check(ns.db.lastPad == false, "and so is the mouse")
+end

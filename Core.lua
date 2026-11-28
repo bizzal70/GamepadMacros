@@ -409,6 +409,9 @@ frame:SetScript("OnEvent", function(self, event, arg)
             if GamepadMacrosDB[key] == nil then GamepadMacrosDB[key] = type(value) == "table" and {} or value end
         end
         ns.db = GamepadMacrosDB
+        -- The input last used on this computer: a handheld keeps its
+        -- minimap button after a /reload (the game doesn't say at login).
+        if ns.db.lastPad then ns.controllerUsed = true end
         GamepadMacrosCharDB = GamepadMacrosCharDB or {}
         for key, value in pairs(charDefaults) do
             if GamepadMacrosCharDB[key] == nil then GamepadMacrosCharDB[key] = type(value) == "table" and {} or value end
@@ -437,6 +440,7 @@ frame:SetScript("OnEvent", function(self, event, arg)
     elseif event == "GAME_PAD_ACTIVE_CHANGED" then
         -- The first controller button or stick: the minimap button shows
         -- for the rest of the session.
+        if ns.db then ns.db.lastPad = arg and true or false end
         if arg and not ns.controllerUsed then
             ns.controllerUsed = true
             ns.UpdateMinimapButton()
