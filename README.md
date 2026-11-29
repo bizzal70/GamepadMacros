@@ -49,6 +49,10 @@ With a game controller, the **B** button closes the Gamepad macros window, like 
 
 The window sizes itself to its text each time it opens, so nothing overlaps whatever text size or screen you play on (handhelds such as the Steam Deck or Legion Go included), and it shrinks to fit if it would be bigger than the screen.
 
+## Found a bug?
+
+If something goes wrong, GamepadMacros notes the Lua error and says so in chat once. Type `/gamepadmacros errors` to see what it noted, or `/gamepadmacros errors copy` to open it ready to copy (Ctrl+C), then paste it into a comment on the addon's CurseForge page or an [issue on GitHub](https://github.com/bizzal70/GamepadMacros/issues). Read it first: it can name items or characters. `/gamepadmacros errors clear` empties the log.
+
 ## More from this author
 
 Other small addons for World of Warcraft: Forever, all free:

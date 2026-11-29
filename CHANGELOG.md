@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.7.0
+
+- **Found a bug? Copy it:** when GamepadMacros hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/gamepadmacros errors` lists them, `/gamepadmacros errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/gamepadmacros errors clear` empties the log. The game's own error handling is unchanged.
+
 ## 0.6.2
 
 - Works on non-English game clients too: Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are offered once your character knows the spell, and cast it by the name your game uses (for example "Heiliges Licht" on a German client). Bandage, Potion and Eat & Drink find your bandages, healing potions, food and drink, and still leave Well Fed food for you, in any language.
