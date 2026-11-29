@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.8.0
+
+- **Screenshot:** a new macro that takes a screenshot, the same as the Print Screen key, for a handheld or controller with no keyboard. Put it on a bar you reach with the controller; the game says "Screen captured" in chat.
+
 ## 0.7.0
 
 - **Found a bug? Copy it:** when GamepadMacros hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/gamepadmacros errors` lists them, `/gamepadmacros errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/gamepadmacros errors clear` empties the log. The game's own error handling is unchanged.

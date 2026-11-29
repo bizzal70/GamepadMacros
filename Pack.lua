@@ -567,5 +567,9 @@ function ns.List()
         desc = "Asks others to follow you", how = "Waves others on to follow you (the /followme emote).", body = "/followme" }
     list[#list + 1] = { name = "Need Help", general = true, icon = "Spell_Holy_SealOfProtection",
         desc = "Calls for help", how = "Calls out for help (the /helpme emote).", body = "/helpme" }
+    list[#list + 1] = { name = "Screenshot", general = true, icon = "INV_Misc_Spyglass_03",
+        desc = "Takes a screenshot",
+        how = "Takes a screenshot of the game, the same as the Print Screen key, for when there's no keyboard. The game says \"Screen captured\" in chat and saves it in its Screenshots folder.",
+        body = "/run Screenshot()" }
     return list
 end
