@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.8.1
+
+- **Every failure goes in the error log:** when a part of GamepadMacros runs into trouble and carries on (the ones it used to catch quietly), that's now noted in the error log too, with which part it was, as well as Lua errors. `/gamepadmacros errors` shows them; with your saved data shared, they can be read from either device.
+
 ## 0.8.0
 
 - **Screenshot:** a new macro that takes a screenshot, the same as the Print Screen key, for a handheld or controller with no keyboard. Put it on a bar you reach with the controller; the game says "Screen captured" in chat.

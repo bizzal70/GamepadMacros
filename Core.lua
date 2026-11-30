@@ -409,12 +409,12 @@ local eater = CreateFrame("Frame")
 eater:SetScript("OnEvent", function(_, event, a, b, c)
     if not ns.db then return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
-        pcall(ns.OnPlayerCast, c)
+        ns.Try("OnPlayerCast", ns.OnPlayerCast, c)
     elseif event == "UNIT_AURA" then
-        pcall(ns.OnPlayerAura, b)
+        ns.Try("OnPlayerAura", ns.OnPlayerAura, b)
     else
         -- PLAYER_STARTED_MOVING, PLAYER_REGEN_DISABLED
-        pcall(ns.SetEatStep, "food")
+        ns.Try("SetEatStep", ns.SetEatStep, "food")
     end
 end)
 

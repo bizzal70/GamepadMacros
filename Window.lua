@@ -350,7 +350,7 @@ local function Refresh()
     addAllButton:SetActive(addable > 0 and not inCombat)
     removeButton:SetActive(made and not inCombat)
     removeButton.label:SetText(removeArmed and "Press again to remove them" or "Remove GamepadMacros' macros")
-    local ok, problem = pcall(Layout, #list)
+    local ok, problem = ns.Try("Layout", Layout, #list)
     if not ok and ns.Print then ns.Print("Could not lay out the window: " .. tostring(problem)) end
 end
 
@@ -481,7 +481,7 @@ local function RegisterSettings()
     local category = Settings.RegisterCanvasLayoutCategory(panel, "GamepadMacros")
     Settings.RegisterAddOnCategory(category)
 end
-pcall(RegisterSettings)
+ns.Try("RegisterSettings", RegisterSettings)
 
 function ns.RefreshWindow()
     if window and window:IsShown() then Refresh() end
