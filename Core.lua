@@ -158,6 +158,35 @@ function ns.AddAll()
     ns.RefreshWindow()
 end
 
+-- Macros an older version added that are no longer part of the pack, with
+-- the text it wrote: removed at login if they're still just as it left them
+-- (one you changed is yours to keep).
+local RETIRED = {
+    ["Screenshot in 3s"] = "/run C_Timer.After(3, Screenshot)",
+}
+function ns.RemoveRetired()
+    if InCombatLockdown and InCombatLockdown() then return {} end
+    local removed = {}
+    for name, body in pairs(RETIRED) do
+        if ns.db.generalMade[name] then
+            local index = GetMacroIndexByName(name)
+            if index and index > 0 then
+                local _, _, current = GetMacroInfo(index)
+                if type(current) == "string" and current:match("^%s*(.-)%s*$") == body and pcall(DeleteMacro, index) then
+                    removed[#removed + 1] = name
+                end
+            end
+            ns.db.generalMade[name] = nil
+            if type(ns.db.written) == "table" then ns.db.written[name] = nil end
+        end
+    end
+    if #removed > 0 then
+        table.sort(removed)
+        ns.Print("Removed " .. table.concat(removed, ", ") .. ": no longer part of GamepadMacros.")
+    end
+    return removed
+end
+
 -- Deletes the macros this addon added. Any you made yourself stay.
 function ns.Remove()
     if InCombatLockdown() then
@@ -459,6 +488,7 @@ frame:SetScript("OnEvent", function(self, event, arg)
         ns.UpdateMinimapButton()
     elseif event == "PLAYER_LOGIN" then
         AdoptFromMacroKit()
+        ns.Try("RemoveRetired", ns.RemoveRetired)
         ns.UpdateAllMacros()
         if not ns.db.welcomed then
             ns.db.welcomed = true

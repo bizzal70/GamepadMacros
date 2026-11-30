@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.9.1
+
+- **Screenshot in 3s is gone again:** it couldn't catch an item's tooltip after all (in gamepad mode a bag item's tooltip doesn't open just by selecting it). If you added it, it's removed at login, unless you changed its text. The plain Screenshot macro stays.
+
 ## 0.9.0
 
 - **Screenshot in 3s:** takes the screenshot 3 seconds after you press it, so you can move the controller back onto an item first and catch its tooltip in the picture (pressing any button closes a tooltip).
