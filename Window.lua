@@ -81,11 +81,17 @@ local function TextWidth(label)
     return #Plain(text) * FontSize(label.fontName) * 0.55
 end
 
--- How tall a piece of text is, wrapped at the width it was given.
+-- How tall a piece of text is, wrapped at the width it was given. It's
+-- given room to wrap first (on Forever, a string with no height of its own
+-- otherwise reports a single line), then sized to what it needs.
 local function TextHeight(label)
+    if label.SetHeight then pcall(label.SetHeight, label, 1000) end
     local ok, height = pcall(label.GetStringHeight, label)
-    if ok and type(height) == "number" and height > 0 then return height end
-    return FontSize(label.fontName) * 1.25
+    if not (ok and type(height) == "number" and height > 0) then
+        height = FontSize(label.fontName) * 1.25
+    end
+    if label.SetHeight then pcall(label.SetHeight, label, math.ceil(height) + 1) end
+    return math.ceil(height)
 end
 
 local function ScreenSize()
@@ -253,7 +259,9 @@ local function Layout(count)
             row.status:SetText("")
         else
             row.status:SetWidth(0)
-            rightWidth = math.min(TextWidth(row.status), statusMax)
+            local natural = math.ceil(TextWidth(row.status)) + 6
+            row.status:SetWordWrap(natural > statusMax)
+            rightWidth = math.min(natural, statusMax)
             row.status:SetWidth(rightWidth)
             rightHeight = TextHeight(row.status)
         end

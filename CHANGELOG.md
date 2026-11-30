@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.9.2
+
+- **Text no longer overlaps in the window on a handheld:** wrapped text (the line under the title, a long description such as Eat & Drink's) is measured the way that holds on Forever, so each row is as tall as its text and nothing runs into the row below. "On your bars" stays on one line.
+
 ## 0.9.1
 
 - **Screenshot in 3s is gone again:** it couldn't catch an item's tooltip after all (in gamepad mode a bag item's tooltip doesn't open just by selecting it). If you added it, it's removed at login, unless you changed its text. The plain Screenshot macro stays.
