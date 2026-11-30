@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.9.0
+
+- **Screenshot in 3s:** takes the screenshot 3 seconds after you press it, so you can move the controller back onto an item first and catch its tooltip in the picture (pressing any button closes a tooltip).
+
 ## 0.8.1
 
 - **Every failure goes in the error log:** when a part of GamepadMacros runs into trouble and carries on (the ones it used to catch quietly), that's now noted in the error log too, with which part it was, as well as Lua errors. `/gamepadmacros errors` shows them; with your saved data shared, they can be read from either device.

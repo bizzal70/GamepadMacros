@@ -571,5 +571,9 @@ function ns.List()
         desc = "Takes a screenshot",
         how = "Takes a screenshot of the game, the same as the Print Screen key, for when there's no keyboard. The game says \"Screen captured\" in chat and saves it in its Screenshots folder.",
         body = "/run Screenshot()" }
+    list[#list + 1] = { name = "Screenshot in 3s", general = true, icon = "INV_Misc_PocketWatch_01",
+        desc = "Takes a screenshot 3 seconds later",
+        how = "Takes a screenshot 3 seconds after you press it: time to move the controller back onto an item, so its tooltip is in the picture (pressing a button closes it otherwise).",
+        body = "/run C_Timer.After(3, Screenshot)" }
     return list
 end

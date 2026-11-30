@@ -20,6 +20,7 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Leave Group | Leaves your party or raid |
 | Hello, Thanks, Follow Me, Need Help | The /wave, /thank, /followme and /helpme emotes, for when there is no keyboard to type on |
 | Screenshot | Takes a screenshot, the same as the Print Screen key, for when there is no keyboard |
+| Screenshot in 3s | Takes it 3 seconds later, so you can move back onto an item and catch its tooltip |
 
 The macros that use something from your bags (Quest Item, Bandage, Eat & Drink, Potion) follow your bags as they change, outside combat, and always pick the best item your character is high enough to use. All but Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are account-wide General macros, so they use none of a character's 18 macro slots and every character shares them.
 

@@ -48,7 +48,7 @@ for _, macro in ipairs(ns.List()) do
     local body = macro.Body and macro.Body() or macro.body
     check(#body <= 255, macro.name .. " fits the game's macro size")
 end
-check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Hearth,Save Gear,Wear Gear,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
+check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Hearth,Save Gear,Wear Gear,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot,Screenshot in 3s",
     "a paladin's macros: " .. table.concat(names, ","))
 CLASS = "WARRIOR"
 check(ns.List()[1].name == "Quest Item", "a class with no heal gets them without Heal Me")
@@ -72,7 +72,7 @@ SlashCmdList.GAMEPADMACROS("add")
 for _, name in ipairs(names) do check(Has(name), name .. " is added by /gpm add") end
 local account, character = GetNumMacros()
 check(character == charBefore + 4, "only Heal Me, Heal Nearest, Buff Nearest and Rez Nearest take character macro slots")
-check(account == 13, "the other thirteen are account-wide General macros")
+check(account == 14, "the other fourteen are account-wide General macros")
 check(Body("Heal Me") == "#showtooltip\n/cast [help,nodead][@player] Holy Light",
     "Heal Me heals a friend you have targeted, else yourself, with the paladin's heal by name: " .. Body("Heal Me"))
 check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,nodead][@softfriend,help,nodead] Holy Light\n/stopmacro [@mouseover,help,nodead][@softfriend,help,nodead]\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] Holy Light\n/target focus\n/clearfocus",
@@ -80,7 +80,7 @@ check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,n
 check(Body("Buff Nearest"):find("/cast [help,nodead] Blessing of Might", 1, true) and not Body("Buff Nearest"):find("@player", 1, true),
     "Buff Nearest buffs them with the paladin's blessing, never you")
 SlashCmdList.GAMEPADMACROS("add")
-check(GetNumMacros() == 13, "asking again adds nothing twice")
+check(GetNumMacros() == 14, "asking again adds nothing twice")
 
 -- The quest item macro follows the bags.
 check(Body("Quest Item"):find("no quest item", 1, true), "with no quest item it says so when pressed")
@@ -284,7 +284,7 @@ local shown = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "macro") and rawget(f, "status") and f.__shown then shown[#shown + 1] = f.macro.name end
 end
-check(#shown == 17, "it lists every macro: " .. table.concat(shown, ","))
+check(#shown == 18, "it lists every macro: " .. table.concat(shown, ","))
 local saveRow
 for _, f in ipairs(Frames()) do if rawget(f, "macro") and f.macro.name == "Save Gear" then saveRow = f end end
 check(saveRow.status.__text:find("Needs gear sets", 1, true) and not saveRow.add.__shown, "a waiting macro says what it needs")
