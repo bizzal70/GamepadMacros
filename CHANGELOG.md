@@ -2,6 +2,7 @@
 
 ## 0.10.0
 
+- **Y presses Add all,** with a controller; the button shows a Y.
 - **The controller's D-pad moves through the window:** A presses, B closes, and the cursor goes where you look: Up and Down keep to the same column, Left and Right to the same row, and back the way you came returns you.
 
 ## 0.9.2

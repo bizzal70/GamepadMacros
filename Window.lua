@@ -407,6 +407,7 @@ local function CreateWindow()
     intro:SetText("Click Add, then To bar to put a macro on the first empty button of your action bars (or drag it there). Hover over one to see how it works.")
 
     addAllButton = TextButton(window, "Add all", "GameFontHighlightSmall", function() ns.AddAll() end)
+    if ns.DPad then ns.DPad.Go(addAllButton) end
     -- Deleting asks for a second press, within 4 seconds.
     removeButton = TextButton(window, "Remove GamepadMacros' macros", "GameFontHighlightSmall", function()
         if removeArmed then
