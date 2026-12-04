@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.10.0
+
+- **The controller's D-pad moves through the window:** A presses, B closes, and the cursor goes where you look: Up and Down keep to the same column, Left and Right to the same row, and back the way you came returns you.
+
 ## 0.9.2
 
 - **Text no longer overlaps in the window on a handheld:** wrapped text (the line under the title, a long description such as Eat & Drink's) is measured the way that holds on Forever, so each row is as tall as its text and nothing runs into the row below. "On your bars" stays on one line.
