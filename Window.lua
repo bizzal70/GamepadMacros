@@ -1,137 +1,27 @@
 local addonName, ns = ...
 
--- The Gamepad macros window: one row per macro (icon, name, what it does,
--- whether you have it) with an Add button; macros you have can be dragged,
--- or clicked up, onto the action bars. Hover a row for how it works.
--- Drawn from plain colours and the game's own icons.
+-- The Gamepad macros window (built from Look.lua, shared with MacroKit).
 --
--- Nothing in it has a fixed size. Every time it is shown, each piece of
--- text is measured and the rows, buttons and window are sized to fit it,
--- so a bigger text size, a different font or a small screen (a handheld)
--- never makes text overlap. If the whole window is still taller or wider
--- than the screen, it is scaled down to fit.
+--   Title bar   what the pack is for, and Options.
+--   Counts      ready to add, in your macros, on your bars, waiting, and how
+--               full the account's General macro slots are.
+--   List        the macros under their headings (Healing and help, From your
+--               bags, Travel and fishing, Gear and group, Say and show),
+--               each with its own Add or To bar button.
+--   Details     the chosen macro (or the one under the mouse or the
+--               controller's cursor): what it does, its text as it is now,
+--               and its buttons.
+--   Bottom      Add all (the controller's Y), Remove GamepadMacros' macros.
 
-local ACCENT_R, ACCENT_G, ACCENT_B = 0.50, 0.78, 1.00
-local BASE_WIDTH = 440      -- the window's width at the game's usual text size
-local BASE_FONT = 12        -- GameFontHighlight's usual size
-local PADDING = 14
-local GAP = 8
-local QUESTION_MARK = 134400
+local L = ns.Look
+local ACCENT = { 0.45, 0.74, 1.00 }
 
-local window, title, close, closeLabel, intro, addAllButton, removeButton
-local rows = {}
--- Remove asks for a second press within a few seconds.
-local removeArmed = false
-
-local function Fill(frame, r, g, b, a)
-    local texture = frame:CreateTexture(nil, "BACKGROUND")
-    texture:SetAllPoints()
-    texture:SetColorTexture(r, g, b, a)
-    return texture
-end
-
-local function Outline(frame, alpha)
-    local function Edge(point1, point2, isVertical)
-        local edge = frame:CreateTexture(nil, "BORDER")
-        edge:SetColorTexture(ACCENT_R, ACCENT_G, ACCENT_B, alpha)
-        edge:SetPoint(point1)
-        edge:SetPoint(point2)
-        if isVertical then edge:SetWidth(1) else edge:SetHeight(1) end
-    end
-    Edge("TOPLEFT", "TOPRIGHT", false)
-    Edge("BOTTOMLEFT", "BOTTOMRIGHT", false)
-    Edge("TOPLEFT", "BOTTOMLEFT", true)
-    Edge("TOPRIGHT", "BOTTOMRIGHT", true)
-end
-
-local function Label(parent, font, justify)
-    local text = parent:CreateFontString(nil, "OVERLAY", font)
-    text:SetJustifyH(justify or "LEFT")
-    text.fontName = font
-    return text
-end
-
----------------------------------------------------------------------------
--- Measuring text
----------------------------------------------------------------------------
-
--- The size of one of the game's fonts, as this player has it.
-local function FontSize(fontName)
-    local font = fontName and _G[fontName]
-    if font and font.GetFont then
-        local ok, _, size = pcall(font.GetFont, font)
-        if ok and type(size) == "number" and size > 0 then return size end
-    end
-    return BASE_FONT
-end
-
-local function Plain(text)
-    text = tostring(text or "")
-    text = text:gsub("|c%x%x%x%x%x%x%x%x", "")
-    text = text:gsub("|r", "")
-    return text
-end
-
--- How wide a piece of text is, as drawn; estimated from its length if the
--- game cannot say.
-local function TextWidth(label)
-    local ok, width = pcall(label.GetStringWidth, label)
-    if ok and type(width) == "number" and width > 0 then return width end
-    local text = label.GetText and label:GetText()
-    return #Plain(text) * FontSize(label.fontName) * 0.55
-end
-
--- How tall a piece of text is, wrapped at the width it was given. It's
--- given room to wrap first (on Forever, a string with no height of its own
--- otherwise reports a single line), then sized to what it needs.
-local function TextHeight(label)
-    if label.SetHeight then pcall(label.SetHeight, label, 1000) end
-    local ok, height = pcall(label.GetStringHeight, label)
-    if not (ok and type(height) == "number" and height > 0) then
-        height = FontSize(label.fontName) * 1.25
-    end
-    if label.SetHeight then pcall(label.SetHeight, label, math.ceil(height) + 1) end
-    return math.ceil(height)
-end
-
-local function ScreenSize()
-    local ok, width, height = pcall(function() return UIParent:GetWidth(), UIParent:GetHeight() end)
-    if ok and type(width) == "number" and width > 0 and type(height) == "number" and height > 0 then
-        return width, height
-    end
-end
-
----------------------------------------------------------------------------
-
-local function TextButton(parent, text, font, onClick)
-    local button = CreateFrame("Button", nil, parent)
-    Fill(button, 1, 1, 1, 0.06)
-    Outline(button, 0.4)
-    local hover = button:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0.08)
-    button.label = Label(button, font or "GameFontHighlightSmall", "CENTER")
-    button.label:SetPoint("CENTER")
-    button.label:SetText(text)
-    button:SetScript("OnClick", function(self)
-        if self.active ~= false then onClick(self) end
-    end)
-    function button.SetActive(self, active)
-        self.active = active
-        self.label:SetTextColor(active and 1 or 0.5, active and 1 or 0.5, active and 1 or 0.5)
-    end
-    -- Sizes the button to its label: room around the text, and never too
-    -- small to tap.
-    function button.Fit(self)
-        local height = math.max(26, TextHeight(self.label) + 12)
-        self.width = math.max(56, TextWidth(self.label) + 28)
-        self.height = height
-        self:SetSize(self.width, self.height)
-        return self.width, self.height
-    end
-    button:Fit()
-    return button
-end
+local window, list, details, options, optionsButton
+local addAllButton, removeButton
+local ticks = {}
+local chosen, hovered
+local removeArmed, removeOneArmed = false, nil
+local shownMacros = {}
 
 local function Icon(macro)
     if macro.icon then return "Interface\\Icons\\" .. macro.icon end
@@ -146,270 +36,269 @@ local function Icon(macro)
             if okID and iconByID then return iconByID end
         end
     end
-    return QUESTION_MARK
+    return L.QUESTION_MARK
 end
 
--- Puts a macro on the cursor, ready to drop onto an action bar.
 local function PickUp(macro)
     if not macro or not ns.Exists(macro.name) then return end
     pcall(PickupMacro, macro.name)
 end
 
-local function ShowTooltip(row)
-    local macro = row.macro
-    if not macro then return end
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(macro.name)
-    GameTooltip:AddLine(macro.how or macro.desc, 1, 1, 1, true)
-    GameTooltip:AddLine(" ")
-    -- The macro as it really is in the macro list; what it would be if not added yet.
+-- The macro as it really is in the macro list; what it would be if not added yet.
+local function BodyOf(macro)
     local body = macro.Body and macro.Body() or macro.body
     local okIndex, index = pcall(GetMacroIndexByName, macro.name)
     if okIndex and type(index) == "number" and index > 0 then
         local okInfo, _, _, current = pcall(GetMacroInfo, index)
-        if okInfo and type(current) == "string" then body = current end
+        if okInfo and type(current) == "string" then body = current:gsub("%s+$", "") end
     end
-    for line in (body .. "\n"):gmatch("(.-)\n") do
-        GameTooltip:AddLine(line, 0.6, 0.8, 1)
-    end
-    GameTooltip:AddLine(" ")
+    return body
+end
+
+-- "ready", "adopt", "bars", "have" or "needs" (with what it waits on).
+local function Where(macro, onBars)
     local status, missing = ns.Status(macro)
-    if row.mode == "adopt" then
-        GameTooltip:AddLine("This looks like GamepadMacros' own, but it has no record of making it. "
-            .. "Click Keep updated to have it follow your bags again; leave it if you wrote it yourself.", 1, 0.82, 0, true)
-    elseif status == "have" then
-        GameTooltip:AddLine("Click To bar, or drag it onto an action button.", 0.25, 1, 0.25, true)
-    elseif status == "ready" then
-        GameTooltip:AddLine("Click Add to put it in your macros.", 1, 0.82, 0, true)
-    else
-        GameTooltip:AddLine("Needs " .. missing .. ".", 0.6, 0.6, 0.6, true)
+    if status == "have" then
+        if ns.CanAdopt(macro) then return "adopt" end
+        return onBars[macro.name] and "bars" or "have"
     end
-    GameTooltip:Show()
+    return status, missing
 end
 
--- A row's parts are anchored to each other here; their sizes and the row's
--- place in the list are set by Layout, once the text is known.
-local function CreateRow(index)
-    local row = CreateFrame("Button", nil, window)
-    local hover = row:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0.06)
-    if index % 2 == 0 then Fill(row, 1, 1, 1, 0.025) end
-    row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetPoint("LEFT", 4, 0)
-    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    row.name = Label(row, "GameFontHighlight")
-    row.name:SetWordWrap(true)
-    row.desc = Label(row, "GameFontDisableSmall")
-    row.desc:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
-    row.desc:SetWordWrap(true)
-    row.status = Label(row, "GameFontHighlightSmall", "RIGHT")
-    row.status:SetPoint("RIGHT", -4, 0)
-    row.status:SetWordWrap(true)
-    -- Add, To bar, or Keep updated, by what the row needs (row.mode).
-    row.add = TextButton(row, "Add", "GameFontHighlightSmall", function()
-        if row.mode == "bar" then ns.ToBar(row.macro.name)
-        elseif row.mode == "adopt" then ns.Adopt(row.macro.name)
-        else ns.AddOne(row.macro) end
-    end)
-    row.add:SetPoint("RIGHT", -4, 0)
-    row:RegisterForDrag("LeftButton")
-    row:SetScript("OnDragStart", function() PickUp(row.macro) end)
-    row:SetScript("OnClick", function() PickUp(row.macro) end)
-    row:SetScript("OnEnter", ShowTooltip)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    rows[index] = row
-    return row
-end
+---------------------------------------------------------------------------
+-- Details
+---------------------------------------------------------------------------
 
--- Sizes and places everything to fit its text.
-local function Layout(count)
-    -- Wider when the game's text is bigger than usual.
-    local width = math.floor(BASE_WIDTH * math.max(1, FontSize("GameFontHighlight") / BASE_FONT) + 0.5)
-    local inner = width - PADDING * 2
-    window:SetWidth(width)
-
-    -- Title and close button.
-    local titleHeight = TextHeight(title)
-    local closeSize = math.max(30, TextHeight(closeLabel) + 12)
-    close:SetSize(closeSize, closeSize)
-    title:ClearAllPoints()
-    title:SetPoint("TOPLEFT", PADDING, -12)
-    title:SetWidth(inner - closeSize)
-    local y = 12 + math.max(titleHeight, closeSize - 10) + GAP
-
-    -- The line under the title, wrapped to the window's width.
-    intro:ClearAllPoints()
-    intro:SetPoint("TOPLEFT", PADDING, -y)
-    intro:SetWidth(inner)
-    y = y + TextHeight(intro) + GAP + 2
-
-    -- Each row as tall as its text needs.
-    local nameSize = FontSize("GameFontHighlight")
-    local iconSize = math.max(28, math.floor(nameSize * 2.4 + 0.5))
-    local statusMax = math.floor(inner * 0.34)
-    for index = 1, count do
-        local row = rows[index]
-        row.icon:SetSize(iconSize, iconSize)
-        local addWidth, addHeight = row.add:Fit()
-        -- The right-hand side: the Add button, or the status, wrapped if long.
-        local rightWidth, rightHeight
-        if row.add:IsShown() then
-            rightWidth, rightHeight = addWidth, addHeight
-            row.status:SetText("")
+local function ShowDetails(macro)
+    if not details then return end
+    if not macro then
+        L.ShowDetails(details, { name = "Nothing to show", how = "" })
+        return
+    end
+    local inCombat = InCombatLockdown()
+    local onBars = ns.MacrosOnBars and ns.MacrosOnBars() or {}
+    local where, missing = Where(macro, onBars)
+    local info = { icon = Icon(macro), name = macro.name, how = macro.how or macro.desc, body = BodyOf(macro) }
+    local scope = macro.general and "Shared by all your characters (a General macro)." or "This character's own macro."
+    if where == "ready" then
+        info.status = L.Paint(L.GOLD, "Ready to add")
+        info.first = { text = "Add", active = not inCombat, onClick = function() ns.AddOne(macro) end }
+        info.note = scope
+    elseif where == "adopt" then
+        info.status = L.Paint(L.GOLD, "In your macros, not kept up to date")
+        info.first = { text = "Keep updated", active = not inCombat, onClick = function() ns.Adopt(macro.name) end }
+        info.note = "This looks like GamepadMacros' own, but it has no record of making it. Keep updated has it follow your bags again; leave it if you wrote it yourself."
+    elseif where == "have" or where == "bars" then
+        info.status = where == "bars" and L.Paint(L.BLUE, "In your macros, on your bars") or L.Paint(L.GREEN, "In your macros")
+        if where == "bars" then
+            info.first = { text = "Pick up", active = not inCombat, onClick = function() PickUp(macro) end }
+            info.note = scope .. " Pick up puts it on your cursor, to move it to another button."
         else
-            row.status:SetWidth(0)
-            local natural = math.ceil(TextWidth(row.status)) + 6
-            row.status:SetWordWrap(natural > statusMax)
-            rightWidth = math.min(natural, statusMax)
-            row.status:SetWidth(rightWidth)
-            rightHeight = TextHeight(row.status)
+            info.first = { text = "To bar", active = not inCombat, onClick = function() ns.ToBar(macro.name) end }
+            info.note = scope .. " To bar puts it on the first empty button of your action bars."
         end
-        local textLeft = 4 + iconSize + GAP
-        local textWidth = math.max(60, inner - textLeft - rightWidth - GAP - 4)
-        row.name:ClearAllPoints()
-        row.name:SetWidth(textWidth)
-        row.desc:SetWidth(textWidth)
-        local textHeight = TextHeight(row.name) + 2 + TextHeight(row.desc)
-        local height = math.ceil(math.max(iconSize + 8, textHeight + 12, rightHeight + 10))
-        row.name:SetPoint("TOPLEFT", textLeft, -math.floor((height - textHeight) / 2))
-        row:ClearAllPoints()
-        row:SetHeight(height)
-        row:SetPoint("TOPLEFT", PADDING, -y)
-        row:SetPoint("TOPRIGHT", -PADDING, -y)
-        y = y + height
-    end
-
-    -- The buttons along the bottom: side by side if they fit, else stacked.
-    local addAllWidth, buttonHeight = addAllButton:Fit()
-    local removeWidth = removeButton:Fit()
-    addAllButton:ClearAllPoints()
-    removeButton:ClearAllPoints()
-    local footer
-    if addAllWidth + GAP + removeWidth <= inner then
-        addAllButton:SetPoint("BOTTOMLEFT", PADDING, 14)
-        removeButton:SetPoint("BOTTOMRIGHT", -PADDING, 14)
-        footer = buttonHeight + 28
+        if ns.Made(macro.name) then
+            local armed = removeOneArmed == macro.name
+            info.second = { text = armed and "Press again" or "Remove", active = not inCombat, onClick = function()
+                if removeOneArmed == macro.name then
+                    removeOneArmed = nil
+                    ns.RemoveOne(macro.name)
+                    return
+                end
+                removeOneArmed = macro.name
+                ShowDetails(macro)
+                if C_Timer and C_Timer.After then
+                    C_Timer.After(4, function()
+                        if removeOneArmed == macro.name then removeOneArmed = nil; ns.RefreshWindow() end
+                    end)
+                end
+            end }
+        end
     else
-        removeButton:SetPoint("BOTTOMLEFT", PADDING, 14)
-        addAllButton:SetPoint("BOTTOMLEFT", PADDING, 14 + buttonHeight + GAP)
-        footer = buttonHeight * 2 + GAP + 28
+        info.status = L.Paint(L.GREY, "Needs " .. tostring(missing))
+        info.grey = true
+        info.note = "Shows up as ready once you have " .. tostring(missing) .. "."
     end
-    local height = math.ceil(y + GAP + footer)
-    window:SetHeight(height)
+    L.ShowDetails(details, info)
+end
 
-    -- Still bigger than the screen: scale the whole window down to fit.
-    local screenWidth, screenHeight = ScreenSize()
-    local scale = 1
-    if screenWidth then
-        scale = math.min(1, (screenWidth * 0.95) / width, (screenHeight * 0.92) / height)
+local function Choose(name)
+    chosen = name
+    removeOneArmed = nil
+    list:Mark(shownMacros[name])
+    ShowDetails(shownMacros[name])
+end
+
+---------------------------------------------------------------------------
+-- Drawing
+---------------------------------------------------------------------------
+
+local function RowHeight()
+    return math.max(44, math.floor(L.FontSize("GameFontHighlight") * 3 + 8))
+end
+
+local function Fill(row, macro, onBars, inCombat)
+    local where, missing = Where(macro, onBars)
+    row.macro = macro
+    row.icon:SetTexture(Icon(macro))
+    row.icon:SetDesaturated(where == "needs")
+    row.name:SetText(macro.name)
+    local grey = where == "needs" and 0.65 or 1
+    row.name:SetTextColor(grey, grey, grey)
+    row.desc:SetText(macro.desc or "")
+    row.tag:SetText("")
+    row.mode = nil
+    if where == "ready" then
+        row.status:SetText("")
+        row.add:SetLabel("Add")
+        row.add:Show()
+        row.add:SetActive(not inCombat)
+    elseif where == "adopt" then
+        row.status:SetText("")
+        row.mode = "adopt"
+        row.add:SetLabel("Keep updated")
+        row.add:Show()
+        row.add:SetActive(not inCombat)
+    elseif where == "have" then
+        row.status:SetText(L.Paint(L.GREEN, "In your macros"))
+        row.mode = "bar"
+        row.add:SetLabel("To bar")
+        row.add:Show()
+        row.add:SetActive(not inCombat)
+    elseif where == "bars" then
+        row.status:SetText(L.Paint(L.BLUE, "On your bars"))
+        row.add:Hide()
+    else
+        row.status:SetText(L.Paint(L.GREY, "Needs " .. tostring(missing)))
+        row.add:Hide()
     end
-    window:SetScale(scale)
-    return width, height, scale
 end
 
 local function Refresh()
+    if not window then return end
     local inCombat = InCombatLockdown()
-    local list = ns.List()
-    local addable, made = 0, false
+    local macros = ns.List()
     local onBars = ns.MacrosOnBars and ns.MacrosOnBars() or {}
-    for index, macro in ipairs(list) do
-        local row = rows[index] or CreateRow(index)
-        row.macro = macro
-        row.icon:SetTexture(Icon(macro))
-        row.name:SetText(macro.name)
-        row.desc:SetText(macro.desc or "")
-        local status, missing = ns.Status(macro)
-        row.mode = nil
-        if status == "have" then
-            row.icon:SetDesaturated(false)
-            if ns.CanAdopt(macro) then
-                row.mode = "adopt"
-                row.add.label:SetText("Keep updated")
-                row.add:Show()
-                row.add:SetActive(not inCombat)
-            elseif onBars[macro.name] then
-                row.status:SetText("|cff40ff40On your bars|r")
-                row.add:Hide()
-            else
-                row.mode = "bar"
-                row.status:SetText("|cff40ff40In your macros|r")
-                row.add.label:SetText("To bar")
-                row.add:Show()
-                row.add:SetActive(not inCombat)
-            end
-        elseif status == "ready" then
-            addable = addable + 1
-            row.status:SetText("|cffffd100Ready to add|r")
-            row.icon:SetDesaturated(false)
-            row.add.label:SetText("Add")
-            row.add:Show()
-            row.add:SetActive(not inCombat)
+    local _, class = UnitClass("player")
+    local className = UnitClass("player")
+    window.subtitle:SetText("One button each, for playing with a controller" .. (className and ("  |cff999999-|r  " .. className) or ""))
+
+    -- Under their headings, in the pack's order.
+    local byGroup, counts = {}, { ready = 0, have = 0, bars = 0, needs = 0 }
+    local addable, made = 0, false
+    for _, macro in ipairs(macros) do
+        local key = macro.group or "say"
+        byGroup[key] = byGroup[key] or {}
+        table.insert(byGroup[key], macro)
+        local where = Where(macro, onBars)
+        if where == "ready" then counts.ready = counts.ready + 1; addable = addable + 1
+        elseif where == "needs" then counts.needs = counts.needs + 1
         else
-            row.status:SetText("|cff808080Needs " .. missing .. "|r")
-            row.icon:SetDesaturated(true)
-            row.add:Hide()
+            counts.have = counts.have + 1
+            if where == "bars" then counts.bars = counts.bars + 1 end
         end
-        row:Show()
         if ns.Made(macro.name) then made = true end
     end
-    for index = #list + 1, #rows do rows[index]:Hide() end
-    addAllButton.label:SetText(addable > 0 and ("Add all (" .. addable .. ")") or "Add all")
+    local entries = {}
+    shownMacros = {}
+    for _, group in ipairs(ns.GROUPS) do
+        local members = byGroup[group.key]
+        if members then
+            entries[#entries + 1] = { head = group.title }
+            for _, macro in ipairs(members) do
+                entries[#entries + 1] = { item = macro }
+                shownMacros[macro.name] = macro
+            end
+        end
+    end
+    local rows = list:Set(entries, function(row, macro) Fill(row, macro, onBars, inCombat) end)
+    ns.rows = rows
+    list.empty:SetShown(false)
+
+    local okCount, used = pcall(GetNumMacros)
+    L.SetStats(window, {
+        { "ready to add", counts.ready, L.GOLD },
+        { "in your macros", counts.have, L.GREEN },
+        { "on your bars", counts.bars, L.BLUE },
+        { "waiting", counts.needs, L.GREY },
+    }, "General macros", okCount and tonumber(used) or 0, MAX_ACCOUNT_MACROS or 120)
+
+    if inCombat then
+        L.SetNotice(window, "In a fight: macros can't be added or changed until it's over.")
+    else
+        L.SetNotice(window, nil)
+    end
+    local width, height, scale = L.Layout(window, 420)
+    list.frame:ClearAllPoints()
+    list.frame:SetPoint("TOPLEFT", window.body, "TOPLEFT")
+    list.frame:SetPoint("BOTTOMRIGHT", window.body, "BOTTOMRIGHT", -(L.DETAIL + L.GAP), 0)
+    details:ClearAllPoints()
+    details:SetPoint("TOPRIGHT", window.body, "TOPRIGHT")
+    details:SetPoint("BOTTOMRIGHT", window.body, "BOTTOMRIGHT")
+    details:SetWidth(L.DETAIL)
+    ns.lastLayout = { width, height, scale }
+
+    if not (chosen and shownMacros[chosen]) then
+        chosen = rows[1] and rows[1].macro and rows[1].macro.name or nil
+    end
+    list:Mark(shownMacros[chosen])
+    ShowDetails(hovered and shownMacros[hovered.name] and hovered or shownMacros[chosen])
+
+    addAllButton:SetLabel(addable > 0 and ("Add all (" .. addable .. ")") or "Add all")
     addAllButton:SetActive(addable > 0 and not inCombat)
+    removeButton:SetLabel(removeArmed and "Press again to remove them" or "Remove GamepadMacros' macros")
     removeButton:SetActive(made and not inCombat)
-    removeButton.label:SetText(removeArmed and "Press again to remove them" or "Remove GamepadMacros' macros")
-    local ok, problem = ns.Try("Layout", Layout, #list)
-    if not ok and ns.Print then ns.Print("Could not lay out the window: " .. tostring(problem)) end
+    removeButton:ClearAllPoints()
+    removeButton:SetPoint("LEFT", addAllButton, "RIGHT", L.GAP, 0)
+
+    if options and options:IsShown() then
+        ticks.button:SetTicked(ns.db.minimapButton and true or false)
+    end
 end
 
 local function CreateWindow()
-    window = CreateFrame("Frame", addonName .. "Window", UIParent)
-    -- Where it was last dragged to, or the middle.
-    local saved = ns.db.windowPoint
-    if type(saved) == "table" and saved[1] then
-        window:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
-    else
-        window:SetPoint("CENTER")
-    end
-    window:SetFrameStrata("HIGH")
-    window:SetToplevel(true)
-    window:EnableMouse(true)
-    window:SetMovable(true)
-    window:SetClampedToScreen(true)
-    window:RegisterForDrag("LeftButton")
-    window:SetScript("OnDragStart", window.StartMoving)
-    window:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, relativePoint, x, y = self:GetPoint()
-        if point then ns.db.windowPoint = { point, relativePoint, x, y } end
+    window = L.Window({ name = addonName .. "Window", title = "Gamepad macros", icon = "Interface\\Icons\\INV_Misc_Note_06",
+        accent = ACCENT, db = ns.db })
+    window:SetScript("OnHide", function()
+        hovered = nil
+        if options then options:Hide() end
     end)
-    window:Hide()
-    Fill(window, 0.05, 0.05, 0.06, 0.97)
-    Outline(window, 0.55)
-    tinsert(UISpecialFrames, addonName .. "Window")
-    ns.CloseWithPadB(_G[addonName .. "Window"], addonName .. "Window")
+    ns.CloseWithPadB(window, addonName .. "Window")
 
-    title = Label(window, "GameFontNormalLarge")
-    title:SetText("Gamepad macros")
+    optionsButton = L.Button(window.head, "Options", function()
+        if options:IsShown() then options:Hide() else options:Show() end
+    end, nil, 84, 30)
+    optionsButton:SetPoint("RIGHT", window.close, "LEFT", -8, 0)
 
-    close = CreateFrame("Button", nil, window)
-    close:SetPoint("TOPRIGHT", -2, -2)
-    local closeHover = close:CreateTexture(nil, "HIGHLIGHT")
-    closeHover:SetAllPoints()
-    closeHover:SetColorTexture(0.9, 0.2, 0.2, 0.45)
-    closeLabel = Label(close, "GameFontHighlightLarge", "CENTER")
-    closeLabel:SetPoint("CENTER")
-    closeLabel:SetText("x")
-    close:SetScript("OnClick", function() window:Hide() end)
+    list = L.List(window.body, {
+        rowHeight = RowHeight,
+        onSelect = function(row) Choose(row.macro.name) end,
+        onHover = function(row)
+            hovered = row and row.macro or nil
+            ShowDetails(hovered or shownMacros[chosen])
+        end,
+        onDrag = function(row) PickUp(row.macro) end,
+        onAction = function(row)
+            Choose(row.macro.name)
+            if row.mode == "bar" then ns.ToBar(row.macro.name)
+            elseif row.mode == "adopt" then ns.Adopt(row.macro.name)
+            else ns.AddOne(row.macro) end
+        end,
+    })
+    details = L.Details(window.body)
 
-    intro = Label(window, "GameFontHighlightSmall")
-    intro:SetWordWrap(true)
-    intro:SetText("Click Add, then To bar to put a macro on the first empty button of your action bars (or drag it there). Hover over one to see how it works.")
+    -- The controller's cursor arriving on a row (or its button) chooses it.
+    local follow = window.SmartNavigationOnSelect
+    window.SmartNavigationOnSelect = function(self, button)
+        if follow then follow(self, button) end
+        local row = button and button.lookRow
+        if row and row.macro then ns.Try("pad choose", Choose, row.macro.name) end
+    end
 
-    addAllButton = TextButton(window, "Add all", "GameFontHighlightSmall", function() ns.AddAll() end)
+    addAllButton = L.Button(window.foot, "Add all", function() ns.AddAll() end, "go", 130, 34)
+    addAllButton:SetPoint("LEFT", L.PAD, 0)
     if ns.DPad then ns.DPad.Go(addAllButton) end
-    -- Deleting asks for a second press, within 4 seconds.
-    removeButton = TextButton(window, "Remove GamepadMacros' macros", "GameFontHighlightSmall", function()
+    removeButton = L.Button(window.foot, "Remove GamepadMacros' macros", function()
         if removeArmed then
             removeArmed = false
             ns.Remove()
@@ -419,13 +308,30 @@ local function CreateWindow()
         Refresh()
         if C_Timer and C_Timer.After then
             C_Timer.After(4, function()
-                if removeArmed then
-                    removeArmed = false
-                    ns.RefreshWindow()
-                end
+                if removeArmed then removeArmed = false; ns.RefreshWindow() end
             end)
         end
-    end)
+    end, nil, 150, 34)
+    window.foot.hint:SetText("Drag a row onto your bars, or press To bar.\nBag macros follow your bags by themselves.")
+    window.foot.hint:SetWidth(280)
+
+    options = L.Cover(window, "Options")
+    ticks.button = L.Tick(options, "Show the minimap button", "It shows once you use a controller, and opens this window.",
+        function()
+            ns.db.minimapButton = not ns.db.minimapButton
+            ns.UpdateMinimapButton()
+            if ns.settingsMinimapTick then ns.settingsMinimapTick:SetChecked(ns.db.minimapButton) end
+            ns.RefreshWindow()
+        end)
+    ticks.button:SetPoint("TOPLEFT", 18, -50)
+    ticks.button:SetPoint("RIGHT", options, "RIGHT", -18, 0)
+    local shift = L.Text(options, "GameFontHighlightSmall", "LEFT", true)
+    shift:SetPoint("TOPLEFT", 20, -110)
+    shift:SetPoint("RIGHT", options, "RIGHT", -18, 0)
+    shift:SetText("Putting a macro on the controller: open the game's action bars for the controller, then To bar here, "
+        .. "or drag a row onto a button. Macros with a Shift choice (from MacroKit) need a controller Shift button: "
+        .. "MacroKit's Options can set one.")
+    options:SetScript("OnShow", function() ns.RefreshWindow() end)
 
     -- The screen or the game's interface scale changing: lay out again.
     window:SetScript("OnEvent", function(self) if self:IsShown() then Refresh() end end)
@@ -442,8 +348,6 @@ function ns.ToggleWindow()
     else
         Refresh()
         window:Show()
-        -- Text is measured once it is on screen, too, in case a font was
-        -- not ready the first time.
         if C_Timer and C_Timer.After then
             C_Timer.After(0, function() if window:IsShown() then Refresh() end end)
         end
@@ -466,7 +370,7 @@ local function RegisterSettings()
     text:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
     text:SetWidth(520)
     text:SetJustifyH("LEFT")
-    text:SetText("Ready-made macros for playing with a controller: heal yourself or the nearest player, potion, food and drink, quest item, hearth and more. Add them in GamepadMacros' window.")
+    text:SetText("Ready-made macros for playing with a controller: heal yourself or the nearest player, potions, food and drink, mount, quest item, hearth and more. Add them in GamepadMacros' window.")
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     open:SetSize(220, 26)
     open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
@@ -496,7 +400,14 @@ function ns.RefreshWindow()
     if window and window:IsShown() then Refresh() end
 end
 
--- For the tests: lays out the window as it is now.
+-- For the tests: lays out the window as it is now; and its parts.
 function ns.LayoutWindow()
-    if window then return Layout(#ns.List()) end
+    if window then
+        Refresh()
+        return unpack(ns.lastLayout)
+    end
+end
+function ns.WindowParts()
+    return { window = window, list = list, details = details, options = options, ticks = ticks,
+        addAll = addAllButton, remove = removeButton }
 end

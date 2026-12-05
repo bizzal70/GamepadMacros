@@ -211,6 +211,20 @@ function ns.Remove()
     end
 end
 
+-- Deletes one macro this addon added (from the window). Returns whether it went.
+function ns.RemoveOne(name)
+    if InCombatLockdown() then
+        ns.Print("Macros cannot be removed in combat.")
+        return false
+    end
+    if not ns.Made(name) then return false end
+    local gone = ns.Exists(name) and pcall(DeleteMacro, GetMacroIndexByName(name))
+    ns.char.made[name], ns.db.generalMade[name] = nil, nil
+    if gone then ns.Print("Removed " .. name .. ".") end
+    ns.RefreshWindow()
+    return gone and true or false
+end
+
 -- Whether this addon made the macro of this name.
 function ns.Made(name)
     return (ns.char and ns.char.made[name]) or (ns.db and ns.db.generalMade[name]) or false
@@ -478,7 +492,7 @@ frame:SetScript("OnEvent", function(self, event, arg)
         -- Registering an event this client does not have throws, hence pcall.
         for _, name in ipairs({ "PLAYER_LOGIN", "GAME_PAD_ACTIVE_CHANGED", "BAG_UPDATE_DELAYED", "QUEST_ACCEPTED",
                 "QUEST_REMOVED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "UPDATE_MACROS", "SPELLS_CHANGED",
-                "GET_ITEM_INFO_RECEIVED" }) do
+                "GET_ITEM_INFO_RECEIVED", "NEW_MOUNT_ADDED", "COMPANION_LEARNED", "PLAYER_EQUIPMENT_CHANGED" }) do
             pcall(self.RegisterEvent, self, name)
         end
         pcall(eater.RegisterUnitEvent, eater, "UNIT_SPELLCAST_SUCCEEDED", "player")

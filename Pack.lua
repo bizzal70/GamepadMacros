@@ -244,7 +244,19 @@ end
 -- (most items), each arrival starting it all again: heavy lag on the first
 -- bag opening after logging in (reported on CurseForge, 2026-11-18).
 local snapshot
-local requested = {}   -- item IDs whose details this addon asked the game for
+local requested = {}
+
+-- What kind of thing an item is, from its class, read without its details
+-- being loaded: "pole" (a fishing pole: weapon class 2, subclass 20),
+-- "mount" (miscellaneous class 15, subclass 5), or nil.
+local function ItemKind(id)
+    if not (id and C_Item and C_Item.GetItemInfoInstant) then return nil end
+    local ok, _, _, _, _, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
+    if not ok then return nil end
+    if classID == 2 and subclassID == 20 then return "pole" end
+    if classID == 15 and subclassID == 5 then return "mount" end
+end
+ns.ItemKind = ItemKind   -- item IDs whose details this addon asked the game for
 
 -- Forget the bags as read: they changed, or an item's details arrived.
 function ns.BagsChanged()
@@ -273,12 +285,18 @@ local function Snapshot()
                 seen[id] = true
                 local okSpell, spell = pcall(C_Item.GetItemSpell, id)
                 if okSpell and type(spell) == "string" then
-                    local itemLevel, minLevel = 0, 0
+                    local itemLevel, minLevel, itemName = 0, 0, nil
                     if C_Item.GetItemInfo then
-                        local okItem, _, _, _, level, min = pcall(C_Item.GetItemInfo, id)
-                        if okItem then itemLevel, minLevel = tonumber(level) or 0, tonumber(min) or 0 end
+                        local okItem, name, _, _, level, min = pcall(C_Item.GetItemInfo, id)
+                        if okItem then
+                            itemLevel, minLevel = tonumber(level) or 0, tonumber(min) or 0
+                            if type(name) == "string" then itemName = name end
+                        end
                     end
-                    snapshot[#snapshot + 1] = { id = id, spell = spell, level = itemLevel, min = minLevel }
+                    snapshot[#snapshot + 1] = { id = id, spell = spell, level = itemLevel, min = minLevel, name = itemName }
+                elseif ItemKind(id) == "pole" then
+                    snapshot.poles = snapshot.poles or {}
+                    snapshot.poles[#snapshot.poles + 1] = id
                 elseif not requested[id] and C_Item.RequestLoadItemDataByID then
                     -- No use known: either it has none, or the game has not
                     -- loaded the item yet. Ask once, and only if not loaded.
@@ -315,7 +333,7 @@ function ns.BestBagItem(spells)
     for _, item in ipairs(Snapshot()) do
         local matches
         if type(spells) == "function" then
-            matches = spells(item.id, item.spell)
+            matches = spells(item.id, item.spell, item.name)
         else
             matches = spells[item.spell]
         end
@@ -490,6 +508,72 @@ function ns.EatDrinkBody()
     return UseItem(food or drink, "food or drink")
 end
 
+-- Mana potions and Healthstones: by the spell they cast, else by name.
+local function MANA(_, spell, name)
+    return spell == "Restore Mana" or (type(name) == "string" and name:find("Mana Potion", 1, true) ~= nil)
+end
+local function HEALTHSTONE(_, spell, name)
+    return spell == "Healthstone" or (type(name) == "string" and name:find("Healthstone", 1, true) ~= nil)
+end
+function ns.ManaBody() return UseItem(ns.BestBagItem(MANA), "mana potion") end
+function ns.HealthstoneBody() return UseItem(ns.BestBagItem(HEALTHSTONE), "Healthstone") end
+
+-- The mount to call: one learned in the game's mount collection, a
+-- favourite first, else a mount item in the bags. Returns a spell name or
+-- an item ID (and which it is), or nil. Mounts come at level 40 in Forever.
+function ns.FindMount()
+    local journal = C_MountJournal
+    if journal and journal.GetMountIDs and journal.GetMountInfoByID then
+        local okIDs, ids = pcall(journal.GetMountIDs)
+        local best
+        for _, mountID in ipairs(okIDs and type(ids) == "table" and ids or {}) do
+            local ok, name, _, _, _, usable, _, favourite, _, _, hidden, collected = pcall(journal.GetMountInfoByID, mountID)
+            if ok and collected == true and not hidden and type(name) == "string" and name ~= "" then
+                if favourite and usable ~= false then return name, "spell" end
+                if not best or (usable ~= false and best.usable == false) then best = { name = name, usable = usable } end
+            end
+        end
+        if best then return best.name, "spell" end
+    end
+    local item = ns.BestBagItem(function(id) return ItemKind(id) == "mount" end)
+    if item then return item, "item" end
+end
+
+-- Mount: on a mount, gets off; else calls the mount (and, for a druid or
+-- shaman, drops a travel form first).
+function ns.MountBody()
+    local mount, kind = ns.FindMount()
+    if not mount then
+        return "/dismount [mounted]\n/run if not IsMounted() then print(\"GamepadMacros: no mount yet (they come at level 40).\") end"
+    end
+    local _, class = UnitClass("player")
+    local form = (class == "DRUID" or class == "SHAMAN") and "/cancelform [form]\n" or ""
+    if kind == "item" then
+        return ("#showtooltip item:%d\n/dismount [mounted]\n/stopmacro [mounted]\n%s/use item:%d"):format(mount, form, mount)
+    end
+    return ("#showtooltip %s\n/dismount [mounted]\n/stopmacro [mounted]\n%s/cast %s"):format(mount, form, mount)
+end
+
+-- Fishing: puts on the fishing pole from the bags first, if one is there
+-- and none is worn, then casts.
+function ns.PoleInBags()
+    if not snapshot then Snapshot() end
+    return snapshot.poles and snapshot.poles[1] or nil
+end
+function ns.FishBody()
+    local cast = CastName("Fishing")
+    local pole = ns.PoleInBags()
+    local okWorn, worn = pcall(GetInventoryItemID, "player", 16)
+    if pole and not (okWorn and ItemKind(worn) == "pole") then
+        return ("#showtooltip %s\n/equip item:%d\n/cast %s"):format(cast, pole, cast)
+    end
+    return ("#showtooltip %s\n/cast %s"):format(cast, cast)
+end
+
+local function NoMarkers()
+    if type(SetRaidTarget) ~= "function" then return "raid markers in this game" end
+end
+
 function ns.QuestItemBody()
     local id = ns.QuestItemID()
     if id then
@@ -501,73 +585,109 @@ end
 -- The macros for this character's class, in the order the window lists
 -- them. Macros that use an item or spell show it with #showtooltip; the
 -- others (emotes, gear, leaving) keep their own icon.
+-- The window's headings, in order, for each macro's group.
+ns.GROUPS = {
+    { key = "help", title = "Healing and help" },
+    { key = "bags", title = "From your bags" },
+    { key = "travel", title = "Travel and fishing" },
+    { key = "group", title = "Gear and group" },
+    { key = "say", title = "Say and show" },
+}
+
 function ns.List()
     local _, class = UnitClass("player")
     local list = {}
     local heal = HEALS[class]
     if heal then
-        list[#list + 1] = { name = "Heal Me", desc = CastName(heal.spell) .. " on a friend you have targeted, else yourself",
+        list[#list + 1] = { name = "Heal Me", group = "help", desc = CastName(heal.spell) .. " on a friend you have targeted, else yourself",
             how = "With a friendly player targeted, heals them. Otherwise it heals you: with nothing targeted, with an enemy targeted (your target stays on the enemy), or with a dead friend targeted. No need to aim at your own frame.",
             spells = { heal.spell }, body = ns.HealBody(heal) }
-        list[#list + 1] = { name = "Heal Nearest", desc = CastName(heal.spell) .. " on the friend you point at, else the closest friendly player",
+        list[#list + 1] = { name = "Heal Nearest", group = "help", desc = CastName(heal.spell) .. " on the friend you point at, else the closest friendly player",
             how = "Heals the friendly player under your mouse (or, with a controller, your soft target) if there is one. Otherwise it heals the friendly player nearest to you, never yourself (Heal Me is for that); with nobody else near, nothing is cast. Your own target is put back straight afterwards, so you can keep fighting. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { heal.spell }, body = ns.NearestBody(heal) }
     end
     local buff = BUFFS[class]
     if buff then
-        list[#list + 1] = { name = "Buff Nearest", desc = CastName(buff.spell) .. " on the closest friendly player",
+        list[#list + 1] = { name = "Buff Nearest", group = "help", desc = CastName(buff.spell) .. " on the closest friendly player",
             how = "Puts your best buff on the friendly player nearest to you, never yourself. With nobody else near, nothing is cast. Your own target is put back straight afterwards. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { buff.spell }, body = ns.NearestBody(buff) }
     end
     local rez = REZ[class]
     if rez then
-        list[#list + 1] = { name = "Rez Nearest", desc = CastName(rez.spell) .. " on a dead friend",
+        list[#list + 1] = { name = "Rez Nearest", group = "help", desc = CastName(rez.spell) .. " on a dead friend",
             how = "Brings back a dead friendly player: the one under your mouse, else the one you have targeted, else the nearest friendly player if they're dead. Your own target is put back straight afterwards. It uses the game's focus to do that, so any focus you had set is cleared.",
             spells = { rez.spell }, body = ns.RezBody(rez) }
     end
-    list[#list + 1] = { name = ns.QUEST_ITEM, general = true, icon = "INV_Misc_Note_06",
+    list[#list + 1] = { name = ns.QUEST_ITEM, group = "bags", general = true, icon = "INV_Misc_Note_06",
         desc = "Uses the quest item in your bags",
         how = "Uses the item in your bags that starts a quest, or else a quest item you can use. GamepadMacros keeps the macro pointing at the right item as your bags change (outside combat).",
         Body = ns.QuestItemBody, body = ns.QuestItemBody() }
-    list[#list + 1] = { name = "Bandage", general = true, icon = "INV_Misc_Bandage_15",
+    list[#list + 1] = { name = "Bandage", group = "bags", general = true, icon = "INV_Misc_Bandage_15",
         desc = "Uses your best bandage on yourself",
         how = "Uses the best bandage in your bags that you can use. GamepadMacros keeps the macro on your best one as your bags change (outside combat).",
         Body = ns.BandageBody, body = ns.BandageBody() }
-    list[#list + 1] = { name = "Eat & Drink", general = true, icon = "INV_Misc_Food_15",
+    list[#list + 1] = { name = "Eat & Drink", group = "bags", general = true, icon = "INV_Misc_Food_15",
         desc = "Eats your best food, then drinks on the next press",
         how = "Press once to sit down with your best food. As soon as you are eating, the button turns into your best drink: press again to drink as well, and you keep eating. It turns back into the food when you drink, move, stand up or go into combat. Buff food and drink (Well Fed) are left for you to use yourself. With only one of them in your bags, it uses that.",
         Body = ns.EatDrinkBody, body = ns.EatDrinkBody() }
-    list[#list + 1] = { name = "Potion", general = true, icon = "INV_Potion_51",
+    list[#list + 1] = { name = "Potion", group = "bags", general = true, icon = "INV_Potion_51",
         desc = "Drinks your best healing potion",
         how = "Drinks the best healing potion in your bags that you can use, for an emergency in a fight.",
         Body = ns.PotionBody, body = ns.PotionBody() }
-    list[#list + 1] = { name = "Hearth", general = true, icon = "INV_Misc_Rune_01",
+    if class ~= "WARRIOR" and class ~= "ROGUE" then
+        list[#list + 1] = { name = "Mana Potion", group = "bags", general = true, icon = "INV_Potion_76",
+            desc = "Drinks your best mana potion",
+            how = "Drinks the best mana potion in your bags that you can use. GamepadMacros keeps the macro on your best one as your bags change (outside combat).",
+            Body = ns.ManaBody, body = ns.ManaBody() }
+    end
+    list[#list + 1] = { name = "Healthstone", group = "bags", general = true, icon = "INV_Stone_04",
+        desc = "Uses the Healthstone in your bags",
+        how = "Uses the best Healthstone in your bags, whichever kind a warlock made you, so you never have to find it again. A spare emergency heal beside Potion: it has its own cooldown.",
+        Body = ns.HealthstoneBody, body = ns.HealthstoneBody() }
+    list[#list + 1] = { name = "Mount", group = "travel", general = true, icon = "Ability_Mount_RidingHorse",
+        desc = "Gets on your mount, or off it",
+        how = "Calls your mount (a favourite first, else the one you have), and gets you off it on the next press. A druid or shaman leaves travel form first. Mounts come at level 40 in Forever; until then it says so. GamepadMacros keeps it on your mount as you get new ones (outside combat).",
+        Body = ns.MountBody, body = ns.MountBody() }
+    list[#list + 1] = { name = "Hearth", group = "travel", general = true, icon = "INV_Misc_Rune_01",
         desc = "Uses your Hearthstone",
         how = "Uses your Hearthstone to go back to your inn, with no bag to open.",
         body = ("#showtooltip item:%d\n/use item:%d"):format(HEARTHSTONE, HEARTHSTONE) }
-    list[#list + 1] = { name = "Save Gear", general = true, icon = "INV_Chest_Chain",
+    list[#list + 1] = { name = "Fish", group = "travel", general = true, icon = "Trade_Fishing",
+        desc = "Puts on your fishing pole if needed, then fishes",
+        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first (Wear Gear puts your weapons back). When the bobber splashes, press interact (X) to reel in.",
+        spells = { "Fishing" }, Body = ns.FishBody, body = ns.FishBody() }
+    list[#list + 1] = { name = "Save Gear", group = "group", general = true, icon = "INV_Chest_Chain",
         desc = "Saves what you are wearing as a gear set",
         how = "Saves everything you are wearing as the gear set \"" .. GEAR_SET .. "\", replacing what was saved before. Wear Gear puts it back on.",
         needs = NoGearSets,
         body = "/run local s=C_EquipmentSet local i=s.GetEquipmentSetID(\"" .. GEAR_SET .. "\") "
             .. "if i then s.SaveEquipmentSet(i) else s.CreateEquipmentSet(\"" .. GEAR_SET .. "\") end "
             .. "print(\"GamepadMacros: gear saved.\")" }
-    list[#list + 1] = { name = "Wear Gear", general = true, icon = "INV_Shoulder_02",
+    list[#list + 1] = { name = "Wear Gear", group = "group", general = true, icon = "INV_Shoulder_02",
         desc = "Puts your saved gear set back on",
         how = "Equips the gear set Save Gear saved, every piece at once. Not in combat: the game does not allow it.",
         needs = NoGearSets, body = "/equipset " .. GEAR_SET }
-    list[#list + 1] = { name = "Leave Group", general = true, icon = "Ability_Rogue_Sprint",
+    list[#list + 1] = { name = "Mark Target", group = "group", general = true, icon = "Ability_Hunter_SniperShot",
+        desc = "Puts a skull over your target, or takes it off",
+        how = "Marks your target with the skull, the sign for \"kill this first\" in a group. Press again to take it off.",
+        needs = NoMarkers,
+        body = "/run local u=\"target\" if GetRaidTargetIndex(u)==8 then SetRaidTarget(u,0) else SetRaidTarget(u,8) end" }
+    list[#list + 1] = { name = "Ready Check", group = "group", general = true, icon = "INV_Misc_PocketWatch_01",
+        desc = "Asks your group if everyone is ready",
+        how = "Starts a ready check (/readycheck) for your party or raid. You need to lead the group or be an assistant.",
+        body = "/readycheck" }
+    list[#list + 1] = { name = "Leave Group", group = "group", general = true, icon = "Ability_Rogue_Sprint",
         desc = "Leaves your party or raid", how = "Leaves the party or raid you are in, with no menu to find.",
         needs = NoLeaveParty, body = "/run C_PartyInfo.LeaveParty()" }
-    list[#list + 1] = { name = "Hello", general = true, icon = "INV_Misc_Toy_10",
+    list[#list + 1] = { name = "Hello", group = "say", general = true, icon = "INV_Misc_Toy_10",
         desc = "Waves at your target", how = "Waves (the /wave emote), at your target if you have one.", body = "/wave" }
-    list[#list + 1] = { name = "Thanks", general = true, icon = "INV_Misc_Gift_01",
+    list[#list + 1] = { name = "Thanks", group = "say", general = true, icon = "INV_Misc_Gift_01",
         desc = "Thanks your target", how = "Thanks your target (the /thank emote), for a buff or a hand in a fight.", body = "/thank" }
-    list[#list + 1] = { name = "Follow Me", general = true, icon = "Ability_Tracking",
+    list[#list + 1] = { name = "Follow Me", group = "say", general = true, icon = "Ability_Tracking",
         desc = "Asks others to follow you", how = "Waves others on to follow you (the /followme emote).", body = "/followme" }
-    list[#list + 1] = { name = "Need Help", general = true, icon = "Spell_Holy_SealOfProtection",
+    list[#list + 1] = { name = "Need Help", group = "say", general = true, icon = "Spell_Holy_SealOfProtection",
         desc = "Calls for help", how = "Calls out for help (the /helpme emote).", body = "/helpme" }
-    list[#list + 1] = { name = "Screenshot", general = true, icon = "INV_Misc_Spyglass_03",
+    list[#list + 1] = { name = "Screenshot", group = "say", general = true, icon = "INV_Misc_Spyglass_03",
         desc = "Takes a screenshot",
         how = "Takes a screenshot of the game, the same as the Print Screen key, for when there's no keyboard. The game says \"Screen captured\" in chat and saves it in its Screenshots folder.",
         body = "/run Screenshot()" }

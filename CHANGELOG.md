@@ -1,5 +1,12 @@
 # GamepadMacros
 
+## 0.11.0
+
+- **A new window.** The macros in one scrolling list under headings (Healing and help, From your bags, Travel and fishing, Gear and group, Say and show), with the one you choose shown in full beside it: what it does, its text as it is now, and its buttons. Nothing has to be hovered, so it works the same on a controller. Counts along the top show what is ready and how full your General macro slots are. On a small screen the list gets shorter and scrolls instead of the text shrinking.
+- **New macros:** Mount (gets on your mount, a favourite first, or off it; mounts come at level 40), Mana Potion, Healthstone (any kind, by name), Fish (puts your fishing pole on first if it's in your bags), Mark Target (skull on your target, press again to clear) and Ready Check.
+- **Remove one macro** from its details (press twice).
+- **Options page** for the minimap button.
+
 ## 0.10.1
 
 - **The controller's Y:** a greyed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).

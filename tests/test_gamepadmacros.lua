@@ -48,7 +48,7 @@ for _, macro in ipairs(ns.List()) do
     local body = macro.Body and macro.Body() or macro.body
     check(#body <= 255, macro.name .. " fits the game's macro size")
 end
-check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Hearth,Save Gear,Wear Gear,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
+check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Mana Potion,Healthstone,Mount,Hearth,Fish,Save Gear,Wear Gear,Mark Target,Ready Check,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
     "a paladin's macros: " .. table.concat(names, ","))
 CLASS = "WARRIOR"
 check(ns.List()[1].name == "Quest Item", "a class with no heal gets them without Heal Me")
@@ -67,12 +67,14 @@ SlashCmdList.GAMEPADMACROS("button"); check(not mb:IsShown(), "/gpm button turns
 SlashCmdList.GAMEPADMACROS("button"); check(mb:IsShown(), "and on")
 
 -- Adding them.
+Learn("Fishing")
+SetRaidTarget = function() end
 local _, charBefore = GetNumMacros()
 SlashCmdList.GAMEPADMACROS("add")
 for _, name in ipairs(names) do check(Has(name), name .. " is added by /gpm add") end
 local account, character = GetNumMacros()
 check(character == charBefore + 4, "only Heal Me, Heal Nearest, Buff Nearest and Rez Nearest take character macro slots")
-check(account == 13, "the other thirteen are account-wide General macros")
+check(account == 19, "the other nineteen are account-wide General macros: " .. account)
 check(Body("Heal Me") == "#showtooltip\n/cast [help,nodead][@player] Holy Light",
     "Heal Me heals a friend you have targeted, else yourself, with the paladin's heal by name: " .. Body("Heal Me"))
 check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,nodead][@softfriend,help,nodead] Holy Light\n/stopmacro [@mouseover,help,nodead][@softfriend,help,nodead]\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] Holy Light\n/target focus\n/clearfocus",
@@ -80,7 +82,7 @@ check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,n
 check(Body("Buff Nearest"):find("/cast [help,nodead] Blessing of Might", 1, true) and not Body("Buff Nearest"):find("@player", 1, true),
     "Buff Nearest buffs them with the paladin's blessing, never you")
 SlashCmdList.GAMEPADMACROS("add")
-check(GetNumMacros() == 13, "asking again adds nothing twice")
+check(GetNumMacros() == 19, "asking again adds nothing twice")
 
 -- The quest item macro follows the bags.
 check(Body("Quest Item"):find("no quest item", 1, true), "with no quest item it says so when pressed")
@@ -284,22 +286,37 @@ local shown = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "macro") and rawget(f, "status") and f.__shown then shown[#shown + 1] = f.macro.name end
 end
-check(#shown == 17, "it lists every macro: " .. table.concat(shown, ","))
+check(#shown == 23, "it lists every macro: " .. table.concat(shown, ","))
+local parts = ns.WindowParts()
+local heads = {}
+for _, head in ipairs(parts.list.heads) do if head.__shown then heads[#heads + 1] = head.text.__text end end
+check(table.concat(heads, ", ") == "Healing and help, From your bags, Travel and fishing, Gear and group, Say and show",
+    "under five headings: " .. table.concat(heads, ", "))
 local saveRow
-for _, f in ipairs(Frames()) do if rawget(f, "macro") and f.macro.name == "Save Gear" then saveRow = f end end
+for _, f in ipairs(Frames()) do if rawget(f, "macro") and f.macro.name == "Save Gear" and f.__shown then saveRow = f end end
 check(saveRow.status.__text:find("Needs gear sets", 1, true) and not saveRow.add.__shown, "a waiting macro says what it needs")
--- The window fits its text: bigger text makes it wider, and a small screen scales it down.
+saveRow.__scripts.OnClick(saveRow)
+check(parts.details.name.__text == "Save Gear" and parts.details.status.__text:find("Needs gear sets", 1, true)
+    and not parts.details.first.__shown, "choosing it shows its details, with no button to press")
+local mountRow
+for _, f in ipairs(Frames()) do if rawget(f, "macro") and f.macro.name == "Mount" and f.__shown then mountRow = f end end
+mountRow.__scripts.OnEnter(mountRow)
+check(parts.details.name.__text == "Mount" and parts.details.codeText.__text:find("/dismount [mounted]", 1, true),
+    "hovering a row shows its macro text")
+mountRow.__scripts.OnLeave(mountRow)
+check(parts.details.name.__text == "Save Gear", "and leaving it goes back to the chosen one")
+-- The window fits the screen: on a short screen the list gets shorter (and scrolls) before anything is scaled.
 do
     local width1, height1, scale1 = ns.LayoutWindow()
-    check(width1 == 440 and scale1 == 1 and height1 > 13 * 28, "at the usual text size it is 440 wide, every row with room: " .. width1 .. " x " .. height1)
-    GameFontHighlight = { GetFont = function() return "font", 20 end }
-    local width2, height2 = ns.LayoutWindow()
-    check(width2 > width1 and height2 > height1, "with bigger text the window grows to fit it: " .. width2 .. " x " .. height2)
-    UIParent.GetWidth = function() return 800 end
-    UIParent.GetHeight = function() return 400 end
-    local width3, height3, scale3 = ns.LayoutWindow()
-    check(scale3 < 1 and height3 * scale3 <= 400 * 0.92 + 0.5 and width3 * scale3 <= 800, "taller than the screen, it is scaled down to fit: " .. scale3)
-    GameFontHighlight, UIParent.GetWidth, UIParent.GetHeight = nil, nil, nil
+    check(width1 == 780 and scale1 == 1 and height1 > 400, "on a usual screen it is 780 wide, full size: " .. width1 .. " x " .. height1)
+    UIParent.GetWidth = function() return 1000 end
+    UIParent.GetHeight = function() return 500 end
+    local _, height2, scale2 = ns.LayoutWindow()
+    check(height2 < height1 and scale2 == 1 and height2 <= 500, "on a short screen the list is shorter, not the text smaller: " .. height2)
+    UIParent.GetWidth = function() return 600 end
+    local _, _, scale3 = ns.LayoutWindow()
+    check(scale3 < 1 and 780 * scale3 <= 600, "too narrow, it is scaled down to fit: " .. scale3)
+    UIParent.GetWidth, UIParent.GetHeight = nil, nil
     ns.LayoutWindow()
 end
 mb.__scripts.OnClick(mb)
@@ -555,4 +572,46 @@ do
     removed = ns.RemoveRetired()
     check(#removed == 0 and GetMacroIndexByName("Screenshot in 3s") > 0 and not ns.db.generalMade["Screenshot in 3s"],
         "but one you changed is yours to keep")
+end
+
+-- 0.11.0: Mount, Mana Potion, Healthstone, Fish.
+do
+    local savedBags, savedInstant, savedInfo = BAGS, C_Item.GetItemInfoInstant, C_Item.GetItemInfo
+    BAGS = { [0] = { [1] = { itemID = 9001 }, [2] = { itemID = 9002 }, [3] = { itemID = 9003 }, [4] = { itemID = 9004 } } }
+    ITEM_SPELLS[9001], ITEM_SPELLS[9002], ITEM_SPELLS[9003] = "Restore Mana", "Use: heal", "Use: ride"
+    local NAMES = { [9001] = "Lesser Mana Potion", [9002] = "Minor Healthstone", [9003] = "Brown Horse Bridle" }
+    C_Item.GetItemInfo = function(id) return NAMES[id], nil, nil, 1, 1 end
+    C_Item.GetItemInfoInstant = function(id)
+        if id == 9003 then return id, nil, nil, nil, nil, 15, 5 end
+        if id == 9004 then return id, nil, nil, nil, nil, 2, 20 end
+        return id, nil, nil, nil, nil, 0, 0
+    end
+    ns.BagsChanged()
+    check(ns.ManaBody() == "#showtooltip item:9001\n/use item:9001", "Mana Potion uses the mana potion in the bags")
+    check(ns.HealthstoneBody() == "#showtooltip item:9002\n/use item:9002", "Healthstone finds any Healthstone by name")
+    check(ns.MountBody() == "#showtooltip item:9003\n/dismount [mounted]\n/stopmacro [mounted]\n/use item:9003",
+        "with no mount collection, Mount uses a mount item from the bags, and gets off on the next press: " .. ns.MountBody())
+    C_MountJournal = {
+        GetMountIDs = function() return { 1, 2 } end,
+        GetMountInfoByID = function(id)
+            if id == 1 then return "Brown Horse", 1, 1, false, true, 0, false, false, 0, false, true end
+            return "Swift Gray Wolf", 2, 2, false, true, 0, true, false, 0, false, true
+        end,
+    }
+    check(ns.MountBody():find("/cast Swift Gray Wolf", 1, true), "with a collection, Mount calls a favourite first")
+    C_MountJournal = nil
+    GetInventoryItemID = function() return nil end
+    Learn("Fishing")
+    check(ns.FishBody() == "#showtooltip Fishing\n/equip item:9004\n/cast Fishing", "Fish puts the pole from the bags on first")
+    GetInventoryItemID = function() return 9004 end
+    check(ns.FishBody() == "#showtooltip Fishing\n/cast Fishing", "and just fishes with one already held")
+    BAGS = {}
+    ns.BagsChanged()
+    check(ns.MountBody():find("no mount yet", 1, true), "with no mount at all, Mount says so")
+    BAGS, C_Item.GetItemInfoInstant, C_Item.GetItemInfo = savedBags, savedInstant, savedInfo
+    ns.BagsChanged()
+    -- Remove one from the window's details.
+    local hello = { name = "Hello", general = true, body = "/wave" }
+    if not Has("Hello") then CreateMacro("Hello", 1, "/wave", false); ns.db.generalMade.Hello = true end
+    check(ns.RemoveOne("Hello") and not Has("Hello") and not ns.db.generalMade.Hello, "one macro can be removed on its own")
 end
