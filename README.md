@@ -14,20 +14,28 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Bandage | Uses your best bandage |
 | Eat & Drink | Eats your best plain food; once you are eating it turns into your best plain drink, so a second press drinks too. Back to the food when you move or stand up. Skips buff (Well Fed) food |
 | Potion | Drinks your best healing potion |
+| Mana Potion | Drinks your best mana potion (classes with mana) |
+| Healthstone | Uses the Healthstone in your bags, whichever kind |
+| Mount | Gets on your mount (a favourite first), or off it on the next press; leaves travel form first. Mounts come at level 40 |
 | Hearth | Uses your Hearthstone |
+| Fish | Puts on your fishing pole if it is in your bags, then casts Fishing |
 | Save Gear | Saves what you are wearing as the gear set "GamepadMacros" |
 | Wear Gear | Puts that gear set back on (not in combat) |
+| Mark Target | Puts a skull over your target; press again to take it off |
+| Ready Check | Asks your group if everyone is ready |
 | Leave Group | Leaves your party or raid |
 | Hello, Thanks, Follow Me, Need Help | The /wave, /thank, /followme and /helpme emotes, for when there is no keyboard to type on |
 | Screenshot | Takes a screenshot, the same as the Print Screen key, for when there is no keyboard |
 
-The macros that use something from your bags (Quest Item, Bandage, Eat & Drink, Potion) follow your bags as they change, outside combat, and always pick the best item your character is high enough to use. All but Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are account-wide General macros, so they use none of a character's 18 macro slots and every character shares them.
+The macros that use something from your bags (Quest Item, Bandage, Eat & Drink, Potion, Mana Potion, Healthstone, Mount, Fish) follow your bags as they change, outside combat, and always pick the best item your character is high enough to use. All but Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are account-wide General macros, so they use none of a character's 18 macro slots and every character shares them.
 
 ## Using it
 
 Type `/gpm` (or `/gamepadmacros`), or use the minimap button, which shows once you use a controller (press a button or move a stick), so it stays out of the way when you play with mouse and keyboard.
 
-1. In the **Gamepad macros** window, click **Add** on a macro, or **Add all**.
+The window lists the macros under headings (Healing and help, From your bags, Travel and fishing, Gear and group, Say and show), with counts along the top and the macro you choose shown in full beside the list: what it does, its text as it is now, and its buttons. Nothing has to be hovered, so it works the same on a controller.
+
+1. Click **Add** on a macro, or **Add all** (the controller's **Y**).
 2. Click **To bar**: the macro goes on the first empty button of your action bars. Or drag it from the window onto a slot (or click it once to pick it up, then click the slot). Rows say *On your bars* once it's there.
 
 Nothing is added until you ask. A macro you made yourself with the same name is never overwritten: if one only looks like GamepadMacros' own (a plain "use this item" Potion, say), it's left alone, and its row offers **Keep updated** in case GamepadMacros really made it and lost track. **Remove** in the window asks you to press it twice. Each time you log in, the macros GamepadMacros added are brought up to date with the version you have installed (it says in chat which ones changed); one you have edited yourself is left alone. If the game cannot do something (gear sets, for example), that macro says what it needs instead of being added.
@@ -48,7 +56,7 @@ These macros were part of MacroKit 0.6; they moved here in their own addon. Ones
 
 With a game controller, the **B** button closes the Gamepad macros window, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
 
-The window sizes itself to its text each time it opens, so nothing overlaps whatever text size or screen you play on (handhelds such as the Steam Deck or Legion Go included), and it shrinks to fit if it would be bigger than the screen.
+On a small screen (a handheld such as the Steam Deck or Legion Go) the list gets shorter and scrolls, rather than the text getting smaller.
 
 ## Found a bug?
 
