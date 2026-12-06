@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.11.4
+
+- **Smoother for hunters (and anyone eating or drinking):** your bags are only read again when they hold a different kind of item. Firing an arrow or taking a drink only changes a count, so Eat & Drink and the other bag macros no longer look every item over each time.
+
 ## 0.11.3
 
 - **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.

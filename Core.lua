@@ -546,8 +546,10 @@ frame:SetScript("OnEvent", function(self, event, arg)
             -- Only items this addon asked for; many arrive together (first
             -- login, first bag opening), so one update for the lot.
             if not ns.ItemRequested(arg) then return end
-            ns.BagsChanged()
+            ns.BagsChanged(true)
         elseif event == "BAG_UPDATE_DELAYED" then
+            -- The bags are only read again if they hold different kinds
+            -- of item (not on every arrow or drink).
             ns.BagsChanged()
         end
         QueueUpdate()

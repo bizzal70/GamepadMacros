@@ -184,6 +184,22 @@ check(Body("Potion") == "#showtooltip item:118\n/use item:118", "Potion skips on
 BAGS[0][4], BAGS[0][6] = nil, nil
 Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Eat & Drink") == "#showtooltip item:159\n/use item:159", "with only a drink left, it uses the drink")
+do
+    -- A count changing (an arrow fired, a drink taken) does not re-read the
+    -- bags; a new kind of item does.
+    local realSpell, asked = C_Item.GetItemSpell, 0
+    C_Item.GetItemSpell = function(id) asked = asked + 1; return realSpell(id) end
+    Fire("BAG_UPDATE_DELAYED"); Settle()
+    Body("Eat & Drink")
+    check(asked == 0, "a bag change that only changes counts doesn't re-read every item: " .. asked)
+    BAGS[0][9] = { itemID = 117 }
+    Fire("BAG_UPDATE_DELAYED"); Settle()
+    check(asked > 0 and Body("Eat & Drink") == "#showtooltip item:117\n/use item:117", "a new kind of item is read, and used")
+    BAGS[0][9] = nil
+    Fire("BAG_UPDATE_DELAYED"); Settle()
+    check(Body("Eat & Drink") == "#showtooltip item:159\n/use item:159", "and its going is noticed too")
+    C_Item.GetItemSpell = realSpell
+end
 check(Body("Hearth") == "#showtooltip item:6948\n/use item:6948", "Hearth uses the Hearthstone")
 
 -- Food whose details the game has not loaded yet reports no spell; it is
@@ -588,7 +604,7 @@ do
         if id == 9004 then return id, nil, nil, nil, nil, 2, 20 end
         return id, nil, nil, nil, nil, 0, 0
     end
-    ns.BagsChanged()
+    ns.BagsChanged(true)
     check(ns.ManaBody() == "#showtooltip item:9001\n/use item:9001", "Mana Potion uses the mana potion in the bags")
     check(ns.HealthstoneBody() == "#showtooltip item:9002\n/use item:9002", "Healthstone finds any Healthstone by name")
     check(ns.MountBody() == "#showtooltip item:9003\n/dismount [mounted]\n/stopmacro [mounted]\n/use item:9003",
@@ -608,10 +624,10 @@ do
     GetInventoryItemID = function() return 9004 end
     check(ns.FishBody() == "#showtooltip Fishing\n/cast Fishing", "and just fishes with one already held")
     BAGS = {}
-    ns.BagsChanged()
+    ns.BagsChanged(true)
     check(ns.MountBody():find("no mount yet", 1, true), "with no mount at all, Mount says so")
     BAGS, C_Item.GetItemInfoInstant, C_Item.GetItemInfo = savedBags, savedInstant, savedInfo
-    ns.BagsChanged()
+    ns.BagsChanged(true)
     -- Remove one from the window's details.
     local hello = { name = "Hello", general = true, body = "/wave" }
     if not Has("Hello") then CreateMacro("Hello", 1, "/wave", false); ns.db.generalMade.Hello = true end

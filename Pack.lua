@@ -258,9 +258,36 @@ local function ItemKind(id)
 end
 ns.ItemKind = ItemKind   -- item IDs whose details this addon asked the game for
 
--- Forget the bags as read: they changed, or an item's details arrived.
-function ns.BagsChanged()
+-- Which kinds of item are in the bags (not how many): sorted item IDs.
+-- Cheap next to a full read, which also asks each item for its use.
+local function BagKinds()
+    if not (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo) then return "" end
+    local ids, seen = {}, {}
+    for bag = 0, 4 do
+        local okSlots, slots = pcall(C_Container.GetContainerNumSlots, bag)
+        for slot = 1, (okSlots and type(slots) == "number") and slots or 0 do
+            local okInfo, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+            local id = okInfo and type(info) == "table" and info.itemID
+            if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end
+        end
+    end
+    table.sort(ids)
+    return table.concat(ids, ",")
+end
+
+-- Forget the bags as read, if they hold different kinds of item now (an
+-- arrow fired or a drink taken changes only a count, so the read is kept:
+-- for a hunter that's every shot). `force` (an item's details arrived)
+-- always forgets. Returns whether anything changed.
+function ns.BagsChanged(force)
+    if force or not snapshot then
+        snapshot = nil
+        return true
+    end
+    local kinds = BagKinds()
+    if kinds == snapshot.kinds then return false end
     snapshot = nil
+    return true
 end
 
 -- Whether this addon asked the game for this item's details.
@@ -270,7 +297,7 @@ end
 
 local function Snapshot()
     if snapshot then return snapshot end
-    snapshot = {}
+    snapshot = { kinds = BagKinds() }
     if not (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo
             and C_Item and C_Item.GetItemSpell) then
         return snapshot
