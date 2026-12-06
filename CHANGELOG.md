@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.11.5
+
+- **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.
+
 ## 0.11.4
 
 - **Smoother for hunters (and anyone eating or drinking):** your bags are only read again when they hold a different kind of item. Firing an arrow or taking a drink only changes a count, so Eat & Drink and the other bag macros no longer look every item over each time.

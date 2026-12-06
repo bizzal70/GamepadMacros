@@ -396,7 +396,9 @@ local function RegisterSettings()
     text:SetText("Ready-made macros for playing with a controller: heal yourself or the nearest player, potions, food and drink, mount, quest item, hearth and more. Add them in GamepadMacros' window.")
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     open:SetSize(220, 26)
-    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    -- A secure button can't be anchored to a line of text (the game refuses
+    -- and the page is never listed): to the page, just below the text.
+    open:SetPoint("TOPLEFT", text:GetParent(), "TOPLEFT", 16, -58 - math.max(15, text.GetStringHeight and tonumber((text:GetStringHeight())) or 30))
     open:SetText("Open GamepadMacros")
     CloseSettingsThen(open, function()
         if not ns.WindowShown() then ns.ToggleWindow() end
