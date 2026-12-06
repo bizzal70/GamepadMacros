@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.11.1
+
+- **The button on the game's Settings page closes that window cleanly.** It now presses the Settings window's own Close button, as you would, instead of closing it from the addon. Closing it from an addon could leave the controller stuck afterwards.
+
 ## 0.11.0
 
 - **A new window.** The macros in one scrolling list under headings (Healing and help, From your bags, Travel and fishing, Gear and group, Say and show), with the one you choose shown in full beside it: what it does, its text as it is now, and its buttons. Nothing has to be hovered, so it works the same on a controller. Counts along the top show what is ready and how full your General macro slots are. On a small screen the list gets shorter and scrolls instead of the text shrinking.
