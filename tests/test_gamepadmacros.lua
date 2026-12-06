@@ -27,6 +27,8 @@ local function Body(name) return MACROS[GetMacroIndexByName(name)].body end
 
 local ns = LoadAddon(ADDON_DIR, "GamepadMacros")
 local function check(cond, what) if not cond then error("CHECK FAILED: " .. what, 2) end; io.write("pass  ", what, "\n") end
+-- GamepadMacros waits a moment after bag, quest and spell changes: run what's waiting.
+local function Settle() for _ = 1, 5 do if #AFTERS == 0 then break end local l = AFTERS; AFTERS = {}; for _, fn in ipairs(l) do fn() end end end
 local function Has(name) return GetMacroIndexByName(name) > 0 end
 
 SPEC = nil
@@ -88,22 +90,22 @@ check(GetNumMacros() == 19, "asking again adds nothing twice")
 check(Body("Quest Item"):find("no quest item", 1, true), "with no quest item it says so when pressed")
 BAGS[1] = { [3] = { itemID = 5000, isQuestItem = true } }
 ITEM_SPELLS[5000] = "Use: dig"
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Quest Item") == "#showtooltip item:5000\n/use item:5000", "a quest item with a use goes in when it reaches the bags")
 BAGS[2] = { [1] = { itemID = 6000, questID = 77, isActive = false } }
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Quest Item"):find("item:6000", 1, true), "an item that starts a quest comes first")
 IN_COMBAT = true
 BAGS[2] = nil
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Quest Item"):find("item:6000", 1, true), "in combat the macro is left alone")
 IN_COMBAT = false
-Fire("PLAYER_REGEN_ENABLED")
+Fire("PLAYER_REGEN_ENABLED"); Settle()
 check(Body("Quest Item"):find("item:5000", 1, true), "and brought up to date when combat ends")
 ns.db.generalMade["Quest Item"] = nil
 MACROS[GetMacroIndexByName("Quest Item")].body = "/use item:5000\n/say quest!"   -- written by the player
 BAGS[1] = nil
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Quest Item") == "/use item:5000\n/say quest!", "a Quest Item macro this addon did not make is left alone")
 ns.db.generalMade["Quest Item"] = true
 
@@ -128,14 +130,14 @@ ITEM_SPELLS[118], ITEM_SPELLS[929] = "Healing Potion", "Healing Potion"
 ITEM_LEVELS[1251], ITEM_LEVELS[2581], ITEM_LEVELS[8545] = { 1, 1 }, { 20, 1 }, { 50, 1 }
 ITEM_LEVELS[117], ITEM_LEVELS[4536] = { 5, 1 }, { 15, 5 }
 ITEM_LEVELS[118], ITEM_LEVELS[929] = { 5, 1 }, { 25, 22 }   -- the healing potion needs level 22
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Bandage") == "#showtooltip item:8545\n/use item:8545", "Bandage uses the best bandage")
 check(Body("Eat & Drink") == "#showtooltip item:4536\n/use item:4536", "Eat & Drink starts with the best food")
 check(MACROS[GetMacroIndexByName("Eat & Drink")].icon == 134400 and MACROS[GetMacroIndexByName("Bandage")].icon == 134400,
     "the bag macros have the question-mark icon, so the button shows the item they use")
 -- One made before 0.2.6 with a fixed icon gets the question mark once.
 MACROS[GetMacroIndexByName("Eat & Drink")].icon = "INV_Misc_Food_15"; ns.db.iconSet["Eat & Drink"] = nil
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(MACROS[GetMacroIndexByName("Eat & Drink")].icon == 134400 and ns.db.iconSet["Eat & Drink"], "an older fixed icon is switched to the question mark")
 -- Eat, then drink, then back to the food; the button shows each step.
 CLOCK = 1000
@@ -167,20 +169,20 @@ Cast(433)
 Fire("UNIT_AURA", "player", { addedAuras = { { auraInstanceID = 78, spellId = 433, name = "Food" } } })
 for _, fn in ipairs(AFTERS) do fn() end; AFTERS = {}
 check(Body("Eat & Drink") == DRINK_BODY, "but not while the eating buff is still up")
-IN_COMBAT = true; Fire("PLAYER_REGEN_DISABLED"); IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED")
+IN_COMBAT = true; Fire("PLAYER_REGEN_DISABLED"); IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED"); Settle()
 check(Body("Eat & Drink") == FOOD_BODY, "going into combat puts it back to the food (once combat is over)")
 -- Buff food (Well Fed) is skipped.
 C_TooltipInfo = { GetItemByID = function(id)
     return { lines = { { leftText = "item" }, { leftText = id == 4536 and "Use: Restores 243 health. If you spend at least 10 seconds eating you will become well fed." or "Use: Restores 61 health." } } }
 end }
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Eat & Drink") == "#showtooltip item:117\n/use item:117", "buff food is skipped for the best plain food")
 C_TooltipInfo = nil
 SlashCmdList.GAMEPADMACROS("debug")
 SlashCmdList.GAMEPADMACROS("debug")
 check(Body("Potion") == "#showtooltip item:118\n/use item:118", "Potion skips one the character is too low to drink")
 BAGS[0][4], BAGS[0][6] = nil, nil
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Eat & Drink") == "#showtooltip item:159\n/use item:159", "with only a drink left, it uses the drink")
 check(Body("Hearth") == "#showtooltip item:6948\n/use item:6948", "Hearth uses the Hearthstone")
 
@@ -193,10 +195,10 @@ local requested = {}
 C_Item.RequestLoadItemDataByID = function(id) requested[id] = true end
 BAGS[0][4] = { itemID = 2287 }       -- haunch of meat, details not loaded yet
 ITEM_LEVELS[2287] = { 15, 5 }
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Eat & Drink") == "#showtooltip item:159\n/use item:159" and requested[2287], "food the game has not loaded yet is asked for")
 requested = {}
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(requested[2287] == nil, "and only asked for once, not on every bag change")
 Fire("GET_ITEM_INFO_RECEIVED", 999999, true)
 check(#AFTERS == 0, "an item another addon asked for starts nothing")
@@ -214,12 +216,12 @@ check(Body("Potion") == "#showtooltip item:118\n/use item:118", "a potion is not
 -- kept up to date; one a player wrote is still left alone.
 ns.db.generalMade["Eat & Drink"] = nil
 MACROS[GetMacroIndexByName("Eat & Drink")].body = "#showtooltip\n/castsequence reset=30 item:2287, item:159"   -- from 0.2.2
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(ns.db.generalMade["Eat & Drink"] and Body("Eat & Drink") == "#showtooltip item:2287\n/use item:2287",
     "a macro in GamepadMacros' own shape is recognised again after its record was lost, and updated")
 ns.db.generalMade["Eat & Drink"] = nil
 MACROS[GetMacroIndexByName("Eat & Drink")].body = "#showtooltip item:159\r\n/use item:159\n"   -- as the game may hand it back
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(not ns.db.generalMade["Eat & Drink"] and Body("Eat & Drink"):find("item:159", 1, true),
     "a plain use-this-item macro (it could be the player's own) is not taken over by itself")
 local eatDrink
@@ -232,15 +234,15 @@ check(not ns.CanAdopt(eatDrink), "and then isn't offered again")
 SlashCmdList.GAMEPADMACROS("debug")
 ns.db.generalMade["Eat & Drink"] = nil
 MACROS[GetMacroIndexByName("Eat & Drink")].body = "/use Haunch of Meat\n/say yum"
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(not ns.db.generalMade["Eat & Drink"] and Body("Eat & Drink") == "/use Haunch of Meat\n/say yum", "a player's own Eat & Drink is still left alone")
 ns.db.generalMade["Eat & Drink"] = true
 -- Running out of drink: the macro switches to the food alone, and back.
 BAGS[0][5] = nil
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 check(Body("Eat & Drink") == "#showtooltip item:2287\n/use item:2287", "out of drinks, it just eats")
 BAGS[0][5] = { itemID = 159 }
-Fire("BAG_UPDATE_DELAYED")
+Fire("BAG_UPDATE_DELAYED"); Settle()
 ITEM_SPELLS[2287] = "Nutritious Food"
 Cast(9999)
 check(Body("Eat & Drink") == "#showtooltip item:159\n/use item:159", "Forever's Nutritious Food counts as eating too")
@@ -263,7 +265,7 @@ check(PRINTED[#PRINTED]:find("Brought 1 of your macros up to date: Leave Group",
 MACROS[GetMacroIndexByName("Leave Group")].body = "/leaveparty"; ns.db.written["Leave Group"] = "/leaveparty"
 IN_COMBAT = true; Fire("PLAYER_LOGIN")
 check(Body("Leave Group") == "/leaveparty", "logging in during combat, nothing is changed then")
-IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED")
+IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED"); Settle()
 check(Body("Leave Group") ~= "/leaveparty", "and the update happens when combat ends")
 
 -- A client without gear sets.
@@ -369,7 +371,7 @@ do
     check(bound[w] == "PAD2", "with the window open, B closes it")
     Fire("PLAYER_REGEN_DISABLED")
     check(bound[w] == nil, "when a fight starts, B is handed back at once")
-    Fire("PLAYER_REGEN_ENABLED")
+    Fire("PLAYER_REGEN_ENABLED"); Settle()
     check(bound[w] == "PAD2", "and borrowed again once the fight is over")
     w:Hide(); w.__scripts.OnHide(w)
 end
@@ -530,7 +532,7 @@ do
         return { lines = { { leftText = "item" }, { leftText = id == 3004 and "Benutzen: Wenn Ihr mindestens 10 Sek. esst, werdet Ihr Wohlgenährt." or "Benutzen: Stellt Gesundheit wieder her." } } }
     end }
     ns.eatStep = "food"
-    Fire("BAG_UPDATE_DELAYED")
+    Fire("BAG_UPDATE_DELAYED"); Settle()
     check(ns.BandageBody() == "#showtooltip item:3001\n/use item:3001", "a bandage is found by its Bandage category")
     check(ns.PotionBody() == "#showtooltip item:3002\n/use item:3002", "a healing potion is found by the German name of its spell")
     local food, drink = ns.FoodAndDrink()
@@ -542,7 +544,7 @@ do
     C_Spell.GetSpellName, SPELL_IDS, KNOWN, IsPlayerSpell = saved.name, saved.ids, saved.known, saved.isPlayerSpell
     CATEGORY, C_Item.GetItemInfoInstant = saved.category, saved.getInstant
     BAGS[0] = nil
-    Fire("BAG_UPDATE_DELAYED")
+    Fire("BAG_UPDATE_DELAYED"); Settle()
     SlashCmdList.GAMEPADMACROS("remove")
     check(Entry("Heal Me").body == "#showtooltip\n/cast [help,nodead][@player] Holy Light" and Entry("Heal Me").desc:find("^Holy Light"),
         "on an English client the macros still say Holy Light")
@@ -614,4 +616,19 @@ do
     local hello = { name = "Hello", general = true, body = "/wave" }
     if not Has("Hello") then CreateMacro("Hello", 1, "/wave", false); ns.db.generalMade.Hello = true end
     check(ns.RemoveOne("Hello") and not Has("Hello") and not ns.db.generalMade.Hello, "one macro can be removed on its own")
+end
+
+-- 0.11.2: a burst of changes brings the macros up to date once, reading
+-- the bags and mounts once.
+do
+    Settle()
+    if GamepadMacrosWindow then GamepadMacrosWindow:Hide() end   -- an open window lists them again to show them
+    local lists, original = 0, ns.List
+    ns.List = function(...) lists = lists + 1; return original(...) end
+    Fire("BAG_UPDATE_DELAYED"); Fire("PLAYER_EQUIPMENT_CHANGED", 1); Fire("PLAYER_EQUIPMENT_CHANGED", 2)
+    Fire("QUEST_ACCEPTED", 5); Fire("SPELLS_CHANGED")
+    check(#AFTERS == 1 and lists == 0, "bags, gear, quests and spells changing together wait for one update")
+    Settle()
+    check(lists == 1, "and that update makes the macro list once: " .. lists)
+    ns.List = original
 end

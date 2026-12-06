@@ -289,9 +289,11 @@ end
 -- Eat & Drink, Potion) on the right item, whenever the bags change. Only
 -- touches a macro this addon made (or one in exactly its shape), and never
 -- in combat (the game does not allow it).
-function ns.UpdateItemMacros()
+-- list: ns.List() if already made (it reads the bags and mounts, so once
+-- per update is enough).
+function ns.UpdateItemMacros(list)
     if InCombatLockdown() or not ns.db then return end
-    for _, macro in ipairs(ns.List()) do
+    for _, macro in ipairs(list or ns.List()) do
         if macro.Body then
             local ok, index = pcall(GetMacroIndexByName, macro.name)
             if ok and type(index) == "number" and index > 0 then
@@ -300,7 +302,7 @@ function ns.UpdateItemMacros()
                     ns.db.generalMade[macro.name] = true
                 end
                 if ns.db.generalMade[macro.name] then
-                    local body = macro.Body()
+                    local body = macro.body or macro.Body()
                     -- Macros made before 0.2.6 have a fixed icon (Eat & Drink kept
                     -- showing a turkey whatever it used): switch to the question
                     -- mark once, so the button shows the item.
@@ -330,10 +332,10 @@ end
 -- this addon last gave it: if you have edited it, it is yours and left
 -- alone. (Macros added before 0.3.1 have no record yet; one that already
 -- matches is recorded now.) Returns the names updated.
-function ns.UpdateFixedMacros()
+function ns.UpdateFixedMacros(list)
     if InCombatLockdown() or not ns.db or not ns.char then return nil end
     local updated = {}
-    for _, macro in ipairs(ns.List()) do
+    for _, macro in ipairs(list or ns.List()) do
         local made = macro.general and ns.db.generalMade[macro.name] or (not macro.general and ns.char.made[macro.name])
         if not macro.Body and made then
             local okIndex, index = pcall(GetMacroIndexByName, macro.name)
@@ -365,8 +367,9 @@ function ns.UpdateAllMacros()
         return
     end
     ns.updatePending = nil
-    ns.UpdateItemMacros()
-    local updated = ns.UpdateFixedMacros()
+    local list = ns.List()
+    ns.UpdateItemMacros(list)
+    local updated = ns.UpdateFixedMacros(list)
     if updated and #updated > 0 then
         ns.Print(("Brought %d of your macros up to date: %s."):format(#updated, table.concat(updated, ", ")))
     end
@@ -463,13 +466,26 @@ end)
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
-local itemsArriving = false
 
 -- After bags, quests or items change: the macros that follow the bags.
 local function BringUpToDate()
-    if ns.updatePending then ns.UpdateAllMacros() end
-    ns.UpdateItemMacros()
+    if ns.updatePending then ns.UpdateAllMacros() else ns.UpdateItemMacros() end
     ns.RefreshWindow()
+end
+
+-- Bags, gear, quests and spells change in bursts (a loot, a gear swap, a
+-- form change): the macros are brought up to date once, a moment later.
+-- all: the fixed macros too (a spell learned).
+local updateQueued = false
+local function QueueUpdate(all)
+    if all then ns.updatePending = true end
+    if not (C_Timer and C_Timer.After) then BringUpToDate() return end
+    if updateQueued then return end
+    updateQueued = true
+    C_Timer.After(0.3, function()
+        updateQueued = false
+        BringUpToDate()
+    end)
 end
 
 frame:SetScript("OnEvent", function(self, event, arg)
@@ -520,8 +536,7 @@ frame:SetScript("OnEvent", function(self, event, arg)
     elseif event == "SPELLS_CHANGED" then
         -- A new rank or a better spell learned: Heal Me, Heal Nearest and
         -- Buff Nearest move up to it.
-        if ns.db and ns.char and not InCombatLockdown() then ns.UpdateAllMacros() end
-        ns.RefreshWindow()
+        if ns.db and ns.char and not InCombatLockdown() then QueueUpdate(true) else ns.RefreshWindow() end
     elseif event == "PLAYER_REGEN_DISABLED" or event == "UPDATE_MACROS" then
         ns.RefreshWindow()
     else
@@ -532,18 +547,9 @@ frame:SetScript("OnEvent", function(self, event, arg)
             -- login, first bag opening), so one update for the lot.
             if not ns.ItemRequested(arg) then return end
             ns.BagsChanged()
-            if C_Timer and C_Timer.After then
-                if itemsArriving then return end
-                itemsArriving = true
-                C_Timer.After(0.3, function()
-                    itemsArriving = nil
-                    BringUpToDate()
-                end)
-                return
-            end
         elseif event == "BAG_UPDATE_DELAYED" then
             ns.BagsChanged()
         end
-        BringUpToDate()
+        QueueUpdate()
     end
 end)

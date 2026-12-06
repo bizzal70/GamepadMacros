@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.11.2
+
+- **Smoother when looting, swapping gear or changing form.** Bag, gear, quest and spell changes come in bursts. The macros are now brought up to date once, a moment after the last one, instead of once per change. Each update also reads your bags and mounts once instead of up to three times.
+- Errors from other addons cost less.
+
 ## 0.11.1
 
 - **The button on the game's Settings page closes that window cleanly.** It now presses the Settings window's own Close button, as you would, instead of closing it from the addon. Closing it from an addon could leave the controller stuck afterwards.
