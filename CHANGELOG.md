@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.11.3
+
+- **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.
+
 ## 0.11.2
 
 - **Smoother when looting, swapping gear or changing form.** Bag, gear, quest and spell changes come in bursts. The macros are now brought up to date once, a moment after the last one, instead of once per change. Each update also reads your bags and mounts once instead of up to three times.
