@@ -12,7 +12,7 @@ local accountDefaults = {
     -- other addons' buttons.
     minimapAngle = -1.2,
     generalMade = {},    -- name -> true for each account-wide macro this addon added
-    iconSet = {},        -- name -> true once a bag macro has the question-mark icon
+    iconSet = {},        -- name -> "dynamic" (question mark) or "fixed" (its own icon, nothing in the bags); true = dynamic
     written = {},        -- name -> the text this addon last gave each account-wide macro
     windowPoint = nil,   -- where the window was last dragged to
     welcomed = false,    -- the one-time welcome line has been shown
@@ -114,7 +114,7 @@ function ns.AddOne(macro, quiet)
     local body = macro.Body and macro.Body() or macro.body
     -- A macro that follows the bags gets the question mark, so its button
     -- shows the item it uses now (a fixed icon hides #showtooltip's).
-    local icon = macro.Body and ICON or macro.icon or ICON
+    local icon = macro.Body and ns.IconFor(macro, body) or macro.icon or ICON
     local ok, index = pcall(CreateMacro, macro.name, icon, body, not macro.general)
     if not (ok and index) and macro.icon then
         -- An icon this client does not know: the question mark instead.
@@ -122,7 +122,7 @@ function ns.AddOne(macro, quiet)
     end
     if ok and index then
         if macro.general then ns.db.generalMade[macro.name] = true else ns.char.made[macro.name] = true end
-        if macro.Body then ns.db.iconSet[macro.name] = true end
+        if macro.Body then ns.db.iconSet[macro.name] = (ok and icon ~= ICON) and "fixed" or "dynamic" end
         ns.Written(macro)[macro.name] = body
         if not quiet then ns.Print("Added " .. macro.name .. ". Click To bar in the window to put it on your action bar, or drag it there.") end
         ns.RefreshWindow()
@@ -291,6 +291,14 @@ end
 -- in combat (the game does not allow it).
 -- list: ns.List() if already made (it reads the bags and mounts, so once
 -- per update is enough).
+-- The icon a bag macro wants: the question mark, so the button shows the
+-- item it uses, or its own fixed icon while there is nothing to use (the
+-- question mark would just stay a question mark).
+function ns.IconFor(macro, body)
+    if macro.icon and type(body) == "string" and body:find("^/run") then return macro.icon end
+    return ICON
+end
+
 function ns.UpdateItemMacros(list)
     if InCombatLockdown() or not ns.db then return end
     for _, macro in ipairs(list or ns.List()) do
@@ -306,10 +314,14 @@ function ns.UpdateItemMacros(list)
                     -- Macros made before 0.2.6 have a fixed icon (Eat & Drink kept
                     -- showing a turkey whatever it used): switch to the question
                     -- mark once, so the button shows the item.
-                    local icon = not ns.db.iconSet[macro.name] and ICON or nil
+                    local want = ns.IconFor(macro, body)
+                    local kind = want == ICON and "dynamic" or "fixed"
+                    local had = ns.db.iconSet[macro.name]
+                    if had == true then had = "dynamic" end
+                    local icon = had ~= kind and want or nil
                     if icon or not (okInfo and type(current) == "string" and Trim(current) == body) then
                         local okEdit, problem = pcall(EditMacro, index, nil, icon, body)
-                        if okEdit and icon then ns.db.iconSet[macro.name] = true end
+                        if okEdit and icon then ns.db.iconSet[macro.name] = kind end
                         ns.lastEdit = ns.lastEdit or {}
                         ns.lastEdit[macro.name] = okEdit and "edited" or ("refused: " .. tostring(problem))
                     end

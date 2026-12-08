@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.12.1
+
+- **No more question-mark buttons.** Potion, Quest Item, Bandage, Mana Potion, Healthstone, Eat & Drink and Mount show their own icon while there's nothing in your bags to use, and the item itself as soon as there is.
+
 ## 0.12.0
 
 - **Eat & Drink starts with what you need most.** A paladin, priest, shaman or druid drinks first (you can heal yourself, so mana is what you sit for) and eats first only with full mana. A mage, warlock or hunter starts with whichever bar is lower. A warrior or rogue only eats: no drink step.

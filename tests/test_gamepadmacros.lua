@@ -119,6 +119,8 @@ C_Item.GetItemInfo = function(id)
 end
 check(Body("Bandage"):find("no bandage", 1, true) and Body("Eat & Drink"):find("no food or drink", 1, true)
     and Body("Potion"):find("no healing potion", 1, true), "with nothing in the bags, each says so when pressed")
+check(MACROS[GetMacroIndexByName("Potion")].icon == "INV_Potion_51" and MACROS[GetMacroIndexByName("Bandage")].icon == "INV_Misc_Bandage_15",
+    "with nothing to use, a bag macro shows its own icon, not a question mark")
 BAGS[0] = {
     [1] = { itemID = 1251 }, [2] = { itemID = 2581 }, [3] = { itemID = 8545 },   -- bandages: linen, heavy linen, heavy mageweave
     [4] = { itemID = 117 }, [5] = { itemID = 159 }, [6] = { itemID = 4536 },     -- tough jerky, refreshing spring water, apple
@@ -135,6 +137,7 @@ check(Body("Bandage") == "#showtooltip item:8545\n/use item:8545", "Bandage uses
 check(Body("Eat & Drink") == "#showtooltip item:4536\n/use item:4536", "Eat & Drink starts with the best food")
 check(MACROS[GetMacroIndexByName("Eat & Drink")].icon == 134400 and MACROS[GetMacroIndexByName("Bandage")].icon == 134400,
     "the bag macros have the question-mark icon, so the button shows the item they use")
+check(MACROS[GetMacroIndexByName("Potion")].icon == 134400, "a potion arriving switches Potion back to showing it")
 -- One made before 0.2.6 with a fixed icon gets the question mark once.
 MACROS[GetMacroIndexByName("Eat & Drink")].icon = "INV_Misc_Food_15"; ns.db.iconSet["Eat & Drink"] = nil
 Fire("BAG_UPDATE_DELAYED"); Settle()
