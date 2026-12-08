@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.12.2
+
+- Mount shows a horse too before you have a mount (0.12.1 missed it).
+
 ## 0.12.1
 
 - **No more question-mark buttons.** Potion, Quest Item, Bandage, Mana Potion, Healthstone, Eat & Drink and Mount show their own icon while there's nothing in your bags to use, and the item itself as soon as there is.

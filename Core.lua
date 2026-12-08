@@ -295,7 +295,7 @@ end
 -- item it uses, or its own fixed icon while there is nothing to use (the
 -- question mark would just stay a question mark).
 function ns.IconFor(macro, body)
-    if macro.icon and type(body) == "string" and body:find("^/run") then return macro.icon end
+    if macro.icon and type(body) == "string" and not body:find("^#showtooltip") then return macro.icon end
     return ICON
 end
 
