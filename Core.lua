@@ -458,9 +458,11 @@ eater:SetScript("OnEvent", function(_, event, a, b, c)
         ns.Try("OnPlayerCast", ns.OnPlayerCast, c)
     elseif event == "UNIT_AURA" then
         ns.Try("OnPlayerAura", ns.OnPlayerAura, b)
+    elseif event == "UNIT_HEALTH" or event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXHEALTH" or event == "UNIT_MAXPOWER" then
+        ns.Try("OnBarsChanged", ns.OnBarsChanged)
     else
-        -- PLAYER_STARTED_MOVING, PLAYER_REGEN_DISABLED
-        ns.Try("SetEatStep", ns.SetEatStep, "food")
+        -- PLAYER_STARTED_MOVING, PLAYER_REGEN_DISABLED, PLAYER_REGEN_ENABLED
+        ns.Try("ResetEat", ns.ResetEat)
     end
 end)
 
@@ -515,6 +517,10 @@ frame:SetScript("OnEvent", function(self, event, arg)
         pcall(eater.RegisterUnitEvent, eater, "UNIT_AURA", "player")
         pcall(eater.RegisterEvent, eater, "PLAYER_STARTED_MOVING")
         pcall(eater.RegisterEvent, eater, "PLAYER_REGEN_DISABLED")
+        pcall(eater.RegisterEvent, eater, "PLAYER_REGEN_ENABLED")
+        for _, name in ipairs({ "UNIT_HEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXHEALTH", "UNIT_MAXPOWER" }) do
+            pcall(eater.RegisterUnitEvent, eater, name, "player")
+        end
         ns.UpdateMinimapButton()
     elseif event == "PLAYER_LOGIN" then
         AdoptFromMacroKit()

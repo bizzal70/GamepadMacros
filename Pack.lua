@@ -436,20 +436,23 @@ local function UseItem(id, missing)
 end
 
 function ns.BandageBody() return UseItem(ns.BestBagItem(BANDAGE), "bandage") end
-function ns.PotionBody() return UseItem(ns.BestBagItem(POTION), "healing potion") end
 -- Eat & Drink takes two steps, and the button shows the step it is on:
---   "food":  uses your best plain food (where it starts)
---   "drink": uses your best plain drink, from the moment the food's short
---            cast finishes and you sit down eating
--- and goes back to "food" when you drink, move, stand up (the eating buff
--- goes), go into combat, or, if the eating buff was never seen, after
--- SIT_SECONDS. Both in one press does not work in Forever: the drink
+--   first:  what you need most (see ns.EatFirst): for a self-healer the
+--           drink; for other casters the lower bar. A character with no
+--           mana (warrior, rogue) only eats.
+--   second: the other one, from the moment the first one's short cast
+--           finishes and you sit down, unless that bar is already full
+-- and goes back to the first step when you use the second, move, stand up
+-- (the eating buff goes), go into or out of combat, or, if the eating buff
+-- was never seen, after SIT_SECONDS. Between sittings the first step
+-- follows your health and mana (out of combat: the game allows no macro
+-- change in a fight). Both in one press does not work in Forever: the drink
 -- cancels the food's short cast (found 2026-11-17). The macro is rewritten
 -- for each step, and has the question-mark icon, so the button shows the
 -- item. (A /castsequence's icon did not follow its steps.)
 local SIT_SECONDS = 30
 ns.eatStep = "food"
-local eatSpell, eatName, eatAura   -- the food's spell, and its buff once seen
+local eatSpell, eatName, eatAura   -- the first item's spell, and its buff once seen
 local eatToken = 0                 -- tells a stale timer from the current sitting
 
 local function Usable(value)
@@ -460,11 +463,83 @@ function ns.FoodAndDrink()
     return ns.BestBagItem(FOOD), ns.BestBagItem(DRINK)
 end
 
+-- How full a bar is, 0 to 1: "health" or "mana". Nil when the game can't
+-- say, or the character has no mana at all.
+local function Share(kind)
+    local now, most
+    if kind == "health" then
+        if not (UnitHealth and UnitHealthMax) then return nil end
+        local okNow, a = pcall(UnitHealth, "player")
+        local okMost, b = pcall(UnitHealthMax, "player")
+        now, most = okNow and a, okMost and b
+    else
+        if not (UnitPower and UnitPowerMax) then return nil end
+        local okNow, a = pcall(UnitPower, "player", 0)
+        local okMost, b = pcall(UnitPowerMax, "player", 0)
+        now, most = okNow and a, okMost and b
+    end
+    if type(now) ~= "number" or type(most) ~= "number" or not Usable(now) or not Usable(most) or most <= 0 then return nil end
+    return now / most
+end
+ns.Share = Share
+
+-- Whether the character has mana (a druid in bear form still does). True
+-- when the game can't say.
+function ns.UsesMana()
+    if not (UnitPower and UnitPowerMax) then return true end
+    return Share("mana") ~= nil
+end
+
+-- Whether the character can heal itself (a paladin, priest, shaman or
+-- druid who knows its class heal): mana is what it sits down for.
+function ns.HealsSelf()
+    local _, class = UnitClass("player")
+    local heal = HEALS[class]
+    if not heal then return false end
+    for _, name in ipairs(heal.casts) do
+        if ns.Knows(name) then return true end
+    end
+    return false
+end
+
+-- Which to use first: "drink" or "food".
+--   can heal itself: the drink, unless mana is already full (a heal
+--     brings health back for mana, so mana is what matters)
+--   other casters (mage, warlock, hunter): whichever bar is lower
+--   no mana (warrior, rogue): the food
+-- keep: the step shown now, kept while health and mana are within 5% of
+-- each other (no flip-flopping as both refill). Even with nothing to go
+-- on, a character whose own bar is mana drinks first.
+function ns.EatFirst(keep)
+    local health, mana = Share("health"), Share("mana")
+    if not mana then return "food" end
+    if ns.HealsSelf() then return mana < 0.99 and "drink" or "food" end
+    if health then
+        if mana < health - 0.05 then return "drink" end
+        if health < mana - 0.05 then return "food" end
+    end
+    if keep then return keep end
+    local ok, powerType = pcall(UnitPowerType, "player")
+    return (ok and powerType == 0) and "drink" or "food"
+end
+
 function ns.SetEatStep(step)
-    if step == "food" then eatSpell, eatName, eatAura = nil, nil, nil end
     if ns.eatStep == step then return end
     ns.eatStep = step
     ns.UpdateItemMacros()
+end
+
+-- Back to the first step, for the next sitting.
+function ns.ResetEat()
+    eatSpell, eatName, eatAura = nil, nil, nil
+    ns.SetEatStep(ns.EatFirst())
+end
+
+-- Health or mana changed: out of a fight and not sitting, the first step
+-- follows whichever you need more.
+function ns.OnBarsChanged()
+    if eatSpell or (InCombatLockdown and InCombatLockdown()) then return end
+    ns.SetEatStep(ns.EatFirst(ns.eatStep))
 end
 
 -- Whether a spell the player just cast is the one this item casts.
@@ -484,8 +559,23 @@ end
 function ns.OnPlayerCast(spellID)
     if not Usable(spellID) then return end
     local food, drink = ns.FoodAndDrink()
-    if CastsItem(spellID, food) then
-        ns.SetEatStep("drink")
+    local items = { food = food, drink = drink }
+    local shown = ns.eatStep
+    local other = shown == "food" and "drink" or "food"
+    if eatSpell then
+        -- Sitting: using the second one ends the sitting.
+        if CastsItem(spellID, items[shown]) or CastsItem(spellID, items[other]) then ns.ResetEat() end
+        return
+    end
+    if not CastsItem(spellID, items[shown]) then
+        if CastsItem(spellID, items[other]) then ns.ResetEat() end
+        return
+    end
+    -- The first one's cast finished. The second only if there is one,
+    -- the character has mana to drink for, and that bar isn't full.
+    local otherBar = Share(other == "drink" and "mana" or "health")
+    if items[other] and ns.UsesMana() and not (otherBar and otherBar >= 0.99) then
+        ns.SetEatStep(other)
         eatSpell, eatAura = spellID, nil
         local okName, name = pcall(C_Spell.GetSpellName, spellID)
         eatName = okName and name or nil
@@ -495,20 +585,18 @@ function ns.OnPlayerCast(spellID)
             C_Timer.After(SIT_SECONDS, function()
                 -- Only if this sitting's eating buff was never seen; when it
                 -- was, its going is what sends the button back.
-                if token == eatToken and ns.eatStep == "drink" and not eatAura then
-                    ns.SetEatStep("food")
+                if token == eatToken and eatSpell and not eatAura then
+                    ns.ResetEat()
                 end
             end)
         end
-    elseif CastsItem(spellID, drink) then
-        ns.SetEatStep("food")
     end
 end
 
 -- UNIT_AURA for the player: notices the eating buff arriving, and going
 -- (standing up, or the food is finished).
 function ns.OnPlayerAura(info)
-    if ns.eatStep ~= "drink" or type(info) ~= "table" then return end
+    if not eatSpell or type(info) ~= "table" then return end
     if type(info.addedAuras) == "table" then
         for _, aura in ipairs(info.addedAuras) do
             if Usable(aura.spellId) and (aura.spellId == eatSpell or (eatName and aura.name == eatName)) then
@@ -519,7 +607,7 @@ function ns.OnPlayerAura(info)
     if eatAura and type(info.removedAuraInstanceIDs) == "table" then
         for _, id in ipairs(info.removedAuraInstanceIDs) do
             if id == eatAura then
-                ns.SetEatStep("food")
+                ns.ResetEat()
                 return
             end
         end
@@ -528,6 +616,8 @@ end
 
 function ns.EatDrinkBody()
     local food, drink = ns.FoodAndDrink()
+    -- No mana: a drink does nothing for you.
+    if not ns.UsesMana() then return UseItem(food, "food") end
     if food and drink then
         if ns.eatStep == "drink" then return UseItem(drink, "drink") end
         return UseItem(food, "food")
@@ -543,6 +633,16 @@ local function HEALTHSTONE(_, spell, name)
     return spell == "Healthstone" or (type(name) == "string" and name:find("Healthstone", 1, true) ~= nil)
 end
 function ns.ManaBody() return UseItem(ns.BestBagItem(MANA), "mana potion") end
+-- A healing potion first (it's for emergencies); a character with mana
+-- and no healing potion left gets the mana potion instead.
+function ns.PotionBody()
+    local heal = ns.BestBagItem(POTION)
+    if not heal and ns.UsesMana() then
+        local mana = ns.BestBagItem(MANA)
+        if mana then return UseItem(mana, "potion") end
+    end
+    return UseItem(heal, "healing potion")
+end
 function ns.HealthstoneBody() return UseItem(ns.BestBagItem(HEALTHSTONE), "Healthstone") end
 
 -- The mount to call: one learned in the game's mount collection, a
@@ -654,12 +754,12 @@ function ns.List()
         how = "Uses the best bandage in your bags that you can use. GamepadMacros keeps the macro on your best one as your bags change (outside combat).",
         Body = ns.BandageBody, body = ns.BandageBody() }
     list[#list + 1] = { name = "Eat & Drink", group = "bags", general = true, icon = "INV_Misc_Food_15",
-        desc = "Eats your best food, then drinks on the next press",
-        how = "Press once to sit down with your best food. As soon as you are eating, the button turns into your best drink: press again to drink as well, and you keep eating. It turns back into the food when you drink, move, stand up or go into combat. Buff food and drink (Well Fed) are left for you to use yourself. With only one of them in your bags, it uses that.",
+        desc = "Eats or drinks first, whichever you need more",
+        how = "Press once to sit down with what you need most. A paladin, priest, shaman or druid drinks first (you can heal yourself, so mana is what you sit for), and eats first only with full mana. A mage, warlock or hunter starts with whichever bar is lower. As soon as you are sitting, the button turns into the other one: press again to use it as well. It turns back when you use it, move, stand up or go into combat, and between sittings it follows your health and mana (outside combat). A warrior or rogue, with no mana, only eats. Buff food and drink (Well Fed) are left for you to use yourself. With only one of them in your bags, it uses that.",
         Body = ns.EatDrinkBody, body = ns.EatDrinkBody() }
     list[#list + 1] = { name = "Potion", group = "bags", general = true, icon = "INV_Potion_51",
         desc = "Drinks your best healing potion",
-        how = "Drinks the best healing potion in your bags that you can use, for an emergency in a fight.",
+        how = "Drinks the best healing potion in your bags that you can use, for an emergency in a fight. A character with mana and no healing potion left drinks a mana potion instead.",
         Body = ns.PotionBody, body = ns.PotionBody() }
     if class ~= "WARRIOR" and class ~= "ROGUE" then
         list[#list + 1] = { name = "Mana Potion", group = "bags", general = true, icon = "INV_Potion_76",

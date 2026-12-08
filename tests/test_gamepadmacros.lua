@@ -171,6 +171,44 @@ for _, fn in ipairs(AFTERS) do fn() end; AFTERS = {}
 check(Body("Eat & Drink") == DRINK_BODY, "but not while the eating buff is still up")
 IN_COMBAT = true; Fire("PLAYER_REGEN_DISABLED"); IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED"); Settle()
 check(Body("Eat & Drink") == FOOD_BODY, "going into combat puts it back to the food (once combat is over)")
+-- 0.12.0: what you need most comes first.
+do
+    local HP, MP, MPMAX, PTYPE = 100, 100, 100, 0
+    UnitHealth = function() return HP end; UnitHealthMax = function() return 100 end
+    UnitPower = function() return MP end; UnitPowerMax = function() return MPMAX end
+    UnitPowerType = function() return PTYPE end
+    local knows = ns.Knows
+    local healer = false
+    ns.Knows = function(name) if name == "Holy Light" then return healer end return knows(name) end
+    local was = CLASS
+    CLASS = "MAGE"
+    HP, MP = 90, 30; Fire("UNIT_POWER_UPDATE", "player"); Settle()
+    check(Body("Eat & Drink") == DRINK_BODY, "a mage low on mana drinks first")
+    HP, MP = 30, 90; Fire("UNIT_HEALTH", "player"); Settle()
+    check(Body("Eat & Drink") == FOOD_BODY, "and eats first when health is lower")
+    HP, MP = 33, 30; Fire("UNIT_HEALTH", "player"); Settle()
+    check(Body("Eat & Drink") == FOOD_BODY, "nearly even: the button stays as it is")
+    CLASS = "PALADIN"; healer = true
+    HP, MP = 20, 80; Fire("UNIT_HEALTH", "player"); Settle()
+    check(Body("Eat & Drink") == DRINK_BODY, "a paladin who can heal drinks first even with low health")
+    Cast(430)
+    check(Body("Eat & Drink") == FOOD_BODY, "then eats on the next press")
+    Cast(433)
+    check(Body("Eat & Drink") == DRINK_BODY, "and the sitting ends with the food")
+    HP, MP = 20, 100; Fire("UNIT_HEALTH", "player"); Settle()
+    check(Body("Eat & Drink") == FOOD_BODY, "with full mana it eats")
+    HP, MP = 100, 50; Fire("UNIT_POWER_UPDATE", "player"); Settle()
+    Cast(430)
+    check(Body("Eat & Drink") == DRINK_BODY, "drinking at full health doesn't offer the food")
+    CLASS = "WARRIOR"; healer = false; MPMAX = 0; PTYPE = 1
+    HP = 40; Fire("UNIT_HEALTH", "player"); Settle()
+    check(Body("Eat & Drink") == FOOD_BODY, "a warrior eats")
+    Cast(433)
+    check(Body("Eat & Drink") == FOOD_BODY, "and is never offered a drink")
+    CLASS = was; ns.Knows = knows; MPMAX = 100; PTYPE = 0; HP, MP = 100, 100
+    UnitHealth, UnitHealthMax, UnitPower, UnitPowerMax, UnitPowerType = nil, nil, nil, nil, nil
+    Fire("PLAYER_STARTED_MOVING"); Settle()
+end
 -- Buff food (Well Fed) is skipped.
 C_TooltipInfo = { GetItemByID = function(id)
     return { lines = { { leftText = "item" }, { leftText = id == 4536 and "Use: Restores 243 health. If you spend at least 10 seconds eating you will become well fed." or "Use: Restores 61 health." } } }

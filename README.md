@@ -12,7 +12,7 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Buff Nearest | Your best buff on the friendly player nearest to you, never yourself: Power Word: Fortitude, Arcane Intellect, Mark of the Wild, or Blessing of Kings or Might (priests, mages, druids, paladins) |
 | Quest Item | Uses the quest item in your bags: one that starts a quest first, else a quest item you can use. GamepadMacros keeps it pointing at the right item as your bags change |
 | Bandage | Uses your best bandage |
-| Eat & Drink | Eats your best plain food; once you are eating it turns into your best plain drink, so a second press drinks too. Back to the food when you move or stand up. Skips buff (Well Fed) food |
+| Eat & Drink | Starts with what you need most: a paladin, priest, shaman or druid drinks first (you can heal yourself); a mage, warlock or hunter starts with the lower bar; a warrior or rogue only eats. Once you are sitting, a second press uses the other one. Back to the first when you move or stand up. Skips buff (Well Fed) food |
 | Potion | Drinks your best healing potion |
 | Mana Potion | Drinks your best mana potion (classes with mana) |
 | Healthstone | Uses the Healthstone in your bags, whichever kind |

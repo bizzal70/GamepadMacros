@@ -1,5 +1,11 @@
 # GamepadMacros
 
+## 0.12.0
+
+- **Eat & Drink starts with what you need most.** A paladin, priest, shaman or druid drinks first (you can heal yourself, so mana is what you sit for) and eats first only with full mana. A mage, warlock or hunter starts with whichever bar is lower. A warrior or rogue only eats: no drink step.
+- The second press is skipped when that bar is already full, and between sittings the button follows your health and mana (outside combat; the game allows no macro change in a fight).
+- **Potion:** a character with mana and no healing potion left drinks a mana potion instead.
+
 ## 0.11.5
 
 - **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.
