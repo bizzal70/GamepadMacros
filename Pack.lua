@@ -485,9 +485,22 @@ ns.Share = Share
 
 -- Whether the character has mana (a druid in bear form still does). True
 -- when the game can't say.
+-- The game may hide mana from addons (in a fight, and possibly at other
+-- times in Forever): then the class says. 0.12.0 took "can't tell" as "no
+-- mana", and a paladin's Eat & Drink lost its drink (seen 8 Dec 2026).
+local NO_MANA = { WARRIOR = true, ROGUE = true, DEATHKNIGHT = true }
+local function ManaByClass()
+    local ok, _, class = pcall(UnitClass, "player")
+    if not ok or type(class) ~= "string" then return true end
+    return not NO_MANA[class]
+end
 function ns.UsesMana()
     if not (UnitPower and UnitPowerMax) then return true end
-    return Share("mana") ~= nil
+    if Share("mana") ~= nil then return true end
+    -- A max of 0 that can be read: certainly no mana.
+    local ok, most = pcall(UnitPowerMax, "player", 0)
+    if ok and type(most) == "number" and Usable(most) and most <= 0 then return false end
+    return ManaByClass()
 end
 
 -- Whether the character can heal itself (a paladin, priest, shaman or
@@ -512,8 +525,11 @@ end
 -- on, a character whose own bar is mana drinks first.
 function ns.EatFirst(keep)
     local health, mana = Share("health"), Share("mana")
-    if not mana then return "food" end
-    if ns.HealsSelf() then return mana < 0.99 and "drink" or "food" end
+    -- A client with no health or mana to read at all: food first, as before 0.12.0.
+    if not (UnitPower and UnitPowerMax) then return "food" end
+    if not ns.UsesMana() then return "food" end
+    if ns.HealsSelf() then return (mana and mana >= 0.99) and "food" or "drink" end
+    if not mana then return keep or "drink" end
     if health then
         if mana < health - 0.05 then return "drink" end
         if health < mana - 0.05 then return "food" end

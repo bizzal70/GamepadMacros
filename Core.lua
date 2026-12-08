@@ -410,6 +410,16 @@ SlashCmdList.GAMEPADMACROS = function(msg)
         ns.AddAll()
     elseif command == "remove" then
         ns.Remove()
+    elseif command == "eat" then
+        -- What Eat & Drink sees, for a bug report.
+        local function Pct(kind)
+            local value = ns.Share and ns.Share(kind)
+            return value and ("%d%%"):format(value * 100) or "hidden from addons"
+        end
+        local food, drink = ns.FoodAndDrink()
+        ns.Print(("Eat & Drink: health %s, mana %s; has mana %s; heals itself %s; first %s; showing %s; food %s, drink %s.")
+            :format(Pct("health"), Pct("mana"), tostring(ns.UsesMana()), tostring(ns.HealsSelf()), ns.EatFirst(),
+                tostring(ns.eatStep), tostring(food), tostring(drink)))
     elseif command == "debug" then
         local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version") or "?"
         local okCount, account, perCharacter = pcall(GetNumMacros)

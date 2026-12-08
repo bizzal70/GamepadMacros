@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.12.3
+
+- **Fix: a paladin's Eat & Drink showed only food.** When the game hides your mana from addons, 0.12.0 took that as "no mana" and dropped the drink. Now your class decides then: only warriors and rogues go without a drink, and a paladin, priest, shaman or druid drinks first.
+- `/gpm eat` says what Eat & Drink sees (health, mana, what it will use first), for a bug report.
+
 ## 0.12.2
 
 - Mount shows a horse too before you have a mount (0.12.1 missed it).

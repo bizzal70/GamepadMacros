@@ -203,6 +203,12 @@ do
     HP, MP = 100, 50; Fire("UNIT_POWER_UPDATE", "player"); Settle()
     Cast(430)
     check(Body("Eat & Drink") == DRINK_BODY, "drinking at full health doesn't offer the food")
+    -- The game hides mana from addons: a paladin still drinks first.
+    local hide = true
+    issecretvalue = function(v) return hide and v == MP end
+    HP, MP = 90, 41; Fire("UNIT_POWER_UPDATE", "player"); Settle()
+    check(ns.UsesMana() and Body("Eat & Drink") == DRINK_BODY, "with mana hidden from addons, a paladin still drinks first (0.12.3)")
+    issecretvalue = nil; hide = false
     CLASS = "WARRIOR"; healer = false; MPMAX = 0; PTYPE = 1
     HP = 40; Fire("UNIT_HEALTH", "player"); Settle()
     check(Body("Eat & Drink") == FOOD_BODY, "a warrior eats")
