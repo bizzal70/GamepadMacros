@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.13.0
+
+- **Buttons with nothing to use are greyed out.** Eat & Drink, Potion and Quest Item go grey and faded while your bags have nothing for them, and light up again as soon as they do. Works on the standard bars and the controller layout's buttons. `/gpm dim` turns it off or on.
+
 ## 0.12.3
 
 - **Fix: a paladin's Eat & Drink showed only food.** When the game hides your mana from addons, 0.12.0 took that as "no mana" and dropped the drink. Now your class decides then: only warriors and rogues go without a drink, and a paladin, priest, shaman or druid drinks first.

@@ -410,6 +410,8 @@ SlashCmdList.GAMEPADMACROS = function(msg)
         ns.AddAll()
     elseif command == "remove" then
         ns.Remove()
+    elseif command == "dim" then
+        if ns.DimCommand then ns.DimCommand() end
     elseif command == "eat" then
         -- What Eat & Drink sees, for a bug report.
         local function Pct(kind)
@@ -456,6 +458,7 @@ SlashCmdList.GAMEPADMACROS = function(msg)
         ns.Print("/gpm - open the GamepadMacros window")
         ns.Print("/gpm add - add every gamepad macro you are missing")
         ns.Print("/gpm remove - delete the macros GamepadMacros added")
+        ns.Print("/gpm dim - grey out buttons with nothing to use (no food, potion or quest item), on or off")
         ns.Print("/gpm button - minimap button on or off")
         ns.Print("/gpm debug - version and what the bag macros use, for a bug report (github.com/bizzal70/GamepadMacros/issues)")
     end

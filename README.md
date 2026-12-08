@@ -45,6 +45,7 @@ Nothing is added until you ask. A macro you made yourself with the same name is 
 | `/gpm` | Open the window |
 | `/gpm add` | Add every macro you are missing |
 | `/gpm remove` | Delete the macros GamepadMacros added (your own stay) |
+| `/gpm dim` | Grey out buttons with nothing to use (no food, potion or quest item in your bags), on or off |
 | `/gpm button` | Minimap button on or off |
 | `/gpm debug` | Version and what the bag macros use, for a bug report ([issues](https://github.com/bizzal70/GamepadMacros/issues)) |
 

@@ -39,6 +39,17 @@ except Exception as error:
     print(f"test_pad.lua: ERROR: {error}")
     sys.exit(1)
 
+# Greying out buttons with nothing to use (Dim.lua): its own run, own fake game.
+_dim = lua51.LuaRuntime(unpack_returned_tuples=True)
+_dim.globals().ADDON_DIR = ADDON.as_posix()
+_dim.execute((TESTS / "wow_stub.lua").read_text(encoding="utf-8"))
+try:
+    _dim.execute((TESTS / "test_dim.lua").read_text(encoding="utf-8"))
+    print("test_dim.lua: ALL PASSED")
+except Exception as error:
+    print(f"test_dim.lua: ERROR: {error}")
+    sys.exit(1)
+
 import re as _re
 _single = _re.compile(r'"Interface\\[A-Za-z]')
 _broken = []
