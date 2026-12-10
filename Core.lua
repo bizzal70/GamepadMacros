@@ -23,7 +23,7 @@ local charDefaults = {
 }
 
 function ns.Print(msg)
-    print("|cff7fc8ffGamepadMacros|r: " .. tostring(msg))
+    print("|cffd9a066GamepadMacros|r: " .. tostring(msg))
 end
 
 -- Whether this character knows a spell, by name. If the client cannot say,

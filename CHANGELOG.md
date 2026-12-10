@@ -1,5 +1,14 @@
 # GamepadMacros
 
+## 0.14.1
+
+- Chat lines now start with the suite's gold-brown name colour, the same as the rest of Bizzal's Forever addons. (it was blue).
+- With a controller, B closes the loot window again while one of GamepadMacros's windows is open (it used to close GamepadMacros's window and leave the loot up).
+- With the D-pad, the cursor no longer gets stuck on the Options page: Up from its top row reaches the title bar (Options, close), and Down from the title bar goes into it.
+- **The addon list's description names the Legion Go too:** for a controller on a PC or a handheld like the Legion Go or Steam Deck (README too).
+- Under the hood: the shared controller files (PadClose.lua, DPad.lua) are now the same in every addon of the suite.
+- Under the hood: when something inside the addon goes wrong, the error log keeps every answer the code was giving back (a function returning a gap, like 1, nil, 3, lost the 3).
+
 ## 0.14.0
 
 - **New switch in Options:** "Grey out bag macros with nothing to use" (was only `/gpm dim`). It takes effect as soon as you tick it.
