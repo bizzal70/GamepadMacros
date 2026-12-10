@@ -1,5 +1,13 @@
 # GamepadMacros
 
+## 0.14.0
+
+- **New switch in Options:** "Grey out bag macros with nothing to use" (was only `/gpm dim`). It takes effect as soon as you tick it.
+- **Clearer words:** the grey-out covers every bag macro with nothing for it in your bags (food, potions, bandage, healthstone, quest item), and now says so.
+- **Greyed-out buttons on the controller layout:** turning your controller on or off now finds its round buttons again, without a reload.
+- **Smoother on a handheld:** greying out now reads your macros once each time they change instead of on every button redraw, and no longer searches every frame at each loading screen.
+- **With MacroKit too:** each addon only lights up the buttons it greyed, so one no longer undoes the other's grey.
+
 ## 0.13.0
 
 - **Buttons with nothing to use are greyed out.** Eat & Drink, Potion and Quest Item go grey and faded while your bags have nothing for them, and light up again as soon as they do. Works on the standard bars and the controller layout's buttons. `/gpm dim` turns it off or on.

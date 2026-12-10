@@ -276,6 +276,7 @@ local function Refresh()
 
     if options and options:IsShown() then
         ticks.button:SetTicked(ns.db.minimapButton and true or false)
+        ticks.dim:SetTicked(ns.db.dimIdle ~= false)
     end
 end
 
@@ -348,8 +349,18 @@ local function CreateWindow()
         end)
     ticks.button:SetPoint("TOPLEFT", 18, -50)
     ticks.button:SetPoint("RIGHT", options, "RIGHT", -18, 0)
+    -- Was only /gpm dim before 0.14.0. Applies at once: DimCommand
+    -- greys or lights up the buttons straight away.
+    ticks.dim = L.Tick(options, "Grey out bag macros with nothing to use",
+        "Eat & Drink, Potion, Bandage, Healthstone or Quest Item goes grey while your bags have nothing for it.",
+        function()
+            if ns.DimCommand then ns.DimCommand() end
+            ns.RefreshWindow()
+        end)
+    ticks.dim:SetPoint("TOPLEFT", 18, -96)
+    ticks.dim:SetPoint("RIGHT", options, "RIGHT", -18, 0)
     local shift = L.Text(options, "GameFontHighlightSmall", "LEFT", true)
-    shift:SetPoint("TOPLEFT", 20, -110)
+    shift:SetPoint("TOPLEFT", 20, -156)
     shift:SetPoint("RIGHT", options, "RIGHT", -18, 0)
     shift:SetText("Putting a macro on the controller: open the game's action bars for the controller, then To bar here, "
         .. "or drag a row onto a button. Macros with a Shift choice (from MacroKit) need a controller Shift button: "

@@ -370,6 +370,16 @@ check(parts.details.name.__text == "Mount" and parts.details.codeText.__text:fin
     "hovering a row shows its macro text")
 mountRow.__scripts.OnLeave(mountRow)
 check(parts.details.name.__text == "Save Gear", "and leaving it goes back to the chosen one")
+-- 0.14.0: Options has the grey-out switch, once /gpm dim only.
+parts.options:Show()
+ns.RefreshWindow()
+local dimTick = parts.ticks.dim
+check(dimTick.tick.__shown == true, "Options' grey-out tick starts on")
+dimTick.__scripts.OnClick(dimTick)
+check(ns.db.dimIdle == false and dimTick.tick.__shown == false, "unticking it turns the grey-out off at once")
+dimTick.__scripts.OnClick(dimTick)
+check(ns.db.dimIdle == true and dimTick.tick.__shown == true, "and on again")
+parts.options:Hide()
 -- The window fits the screen: on a short screen the list gets shorter (and scrolls) before anything is scaled.
 do
     local width1, height1, scale1 = ns.LayoutWindow()
