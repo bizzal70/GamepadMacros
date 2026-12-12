@@ -677,6 +677,8 @@ function L.Details(parent)
     panel.codeText:SetJustifyV("TOP")
     panel.codeText:SetTextColor(L.CODE[1], L.CODE[2], L.CODE[3])
     panel.codeText:SetSpacing(1)
+    -- A long condition has no spaces to break at: break it anyway.
+    if panel.codeText.SetNonSpaceWrap then pcall(panel.codeText.SetNonSpaceWrap, panel.codeText, true) end
 
     panel.first = L.Button(panel, "", function() if panel.firstClick then panel.firstClick() end end, "go", 110, 30)
     panel.first:SetPoint("BOTTOMLEFT", 12, 12)
@@ -685,7 +687,36 @@ function L.Details(parent)
     panel.note = L.Text(panel, "GameFontDisableSmall", "LEFT", true)
     panel.note:SetPoint("BOTTOMLEFT", 12, 16)
     panel.note:SetPoint("BOTTOMRIGHT", -12, 16)
+    -- Only when something had to be cut: all of it, on a page of its own.
+    panel.all = L.Button(panel, "Read all", function() L.ShowAll(panel) end, nil, 76, 22)
+    panel.all:SetPoint("TOPRIGHT", -10, -58)
+    panel.all:Hide()
+    panel:SetScript("OnHide", function() if panel.page then panel.page:Hide() end end)
     return panel
+end
+
+-- The whole explanation, macro and note, over the list and details.
+function L.ShowAll(panel)
+    local info, window = panel.info, panel.window
+    if not (info and window and window.body) then return end
+    local page = panel.page
+    if not page then
+        page = L.Cover(window, "")
+        page.text = L.Text(page, "GameFontHighlight", "LEFT", true)
+        page.text:SetPoint("TOPLEFT", 16, -44)
+        page.text:SetPoint("BOTTOMRIGHT", -16, 52)
+        page.text:SetJustifyV("TOP")
+        page.text:SetSpacing(2)
+        if page.text.SetNonSpaceWrap then pcall(page.text.SetNonSpaceWrap, page.text, true) end
+        panel.page = page
+    end
+    panel.pageFor = info.name
+    page.title:SetText(info.name or "")
+    local parts = { info.how or "" }
+    if info.body then parts[#parts + 1] = L.Paint(L.CODE, (info.body:gsub("|", "||"))) end
+    if info.note and info.note ~= "" then parts[#parts + 1] = L.Paint(L.GREY, info.note) end
+    page.text:SetText(table.concat(parts, string.char(10, 10)))
+    page:Show()
 end
 
 -- info: icon, name, status, how, body, note, first / second =
@@ -724,9 +755,11 @@ function L.ShowDetails(panel, info)
     local noteHeight = (info.note and info.note ~= "") and (Tall(panel.note, info.note, width) + 8) or 0
     local howHeight = Tall(panel.how, info.how, width)
     local codeHeight = 0
+    local howAll, codeAll = howHeight, 0
     if body then
         panel.codeText:SetText(body)
         codeHeight = Tall(panel.codeText, body, width - 16) + 14
+        codeAll = codeHeight
     end
     local buttons = (info.first or info.second) and 50 or 10
     local room = Num(panel:GetHeight(), 400) - 96 - buttons - (body and 30 or 0) - 8
@@ -738,7 +771,15 @@ function L.ShowDetails(panel, info)
         howHeight = math.min(howHeight, keep)
         if howHeight + codeHeight > room then codeHeight = math.max(lineHeight * 2 + 14, room - howHeight) end
     end
-    if panel.how.SetMaxLines then pcall(panel.how.SetMaxLines, panel.how, math.max(1, math.floor(howHeight / lineHeight + 0.2))) end
+    -- A limit on the lines only when it was cut (a guess at the line height
+    -- used to drop the last line of texts that fitted).
+    local cut = howHeight < howAll
+    if panel.how.SetMaxLines then
+        pcall(panel.how.SetMaxLines, panel.how, cut and math.max(1, math.floor(howHeight / lineHeight + 0.2)) or 0)
+    end
+    panel.all:SetShown(panel.window ~= nil and (cut or codeHeight < codeAll))
+    -- Another macro: its Read all page goes (a refresh of this one keeps it).
+    if panel.page and panel.pageFor ~= info.name then panel.page:Hide() end
     panel.how:SetHeight(math.max(14, howHeight))
     panel.codeHead:ClearAllPoints()
     panel.codeHead:SetPoint("TOPLEFT", panel.how, "BOTTOMLEFT", 0, -12)

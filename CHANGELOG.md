@@ -1,5 +1,13 @@
 # GamepadMacros
 
+## 0.14.2
+
+- The details show the whole explanation when it fits: the last line or two was cut off with "..." even with room to spare.
+- Long conditions in a macro wrap instead of being cut off.
+- Read all: when something still doesn't fit, a button opens the whole explanation and macro on a page of its own.
+- The hint at the bottom fits its lines.
+- The minimap button's tooltip goes away when you press the button, so it no longer covers the window it opens (seen with a controller).
+
 ## 0.14.1
 
 - Chat lines now start with the suite's gold-brown name colour, the same as the rest of Bizzal's Forever addons. (it was blue).
