@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.14.3
+
+- Less lag on a handheld: switching between the trackpad or screen and the controller no longer looks through every frame of the game's interface each time (a short stall, twice, on every switch). It now looks once for controller on and once for off.
+
 ## 0.14.2
 
 - The details show the whole explanation when it fits: the last line or two was cut off with "..." even with room to spare.

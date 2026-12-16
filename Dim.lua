@@ -158,9 +158,15 @@ end
 local function FindAndRefresh() pcall(Find); ns.RefreshDim() end
 
 local firstWorld = true
+-- Controller on and controller off are each looked through once a
+-- session: the round buttons are made once and kept. Looking through every
+-- frame on each switch (trackpad or screen to sticks and back on a
+-- handheld) stalled the game about 50 ms a time, twice (LagCheck, Legion
+-- Go, 2026-12-14).
+local padLooked = {}
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", function(self, event)
+frame:SetScript("OnEvent", function(self, event, arg)
     if event == "PLAYER_LOGIN" then
         for _, name in ipairs({ "UPDATE_MACROS", "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED",
                 "UPDATE_BONUS_ACTIONBAR", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
@@ -177,8 +183,12 @@ frame:SetScript("OnEvent", function(self, event)
         macrosChanged = true
     elseif event == "GAME_PAD_ACTIVE_CHANGED" then
         -- The controller layout's round buttons come and go with the controller.
-        pcall(Find)
-        if C_Timer then C_Timer.After(1, FindAndRefresh) end
+        local state = arg and true or false
+        if not padLooked[state] then
+            padLooked[state] = true
+            pcall(Find)
+            if C_Timer then C_Timer.After(1, FindAndRefresh) end
+        end
     elseif event == "PLAYER_ENTERING_WORLD" and firstWorld then
         firstWorld = false
         pcall(Find)

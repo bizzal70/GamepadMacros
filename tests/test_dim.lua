@@ -72,6 +72,12 @@ pad.icon = CreateFrame("Frame"):CreateTexture()
 pad.IsObjectType = function(_, kind) return kind == "CheckButton" end
 Fire("GAME_PAD_ACTIVE_CHANGED", true); RunAfters()
 check(scans >= 2 and pad.icon.__desaturated == true, "turning the controller on finds its buttons and greys an idle one")
+local scansBefore = scans
+Fire("GAME_PAD_ACTIVE_CHANGED", false); RunAfters()
+check(scans > scansBefore, "turning it off looks once too")
+scansBefore = scans
+for _ = 1, 5 do Fire("GAME_PAD_ACTIVE_CHANGED", true); RunAfters(); Fire("GAME_PAD_ACTIVE_CHANGED", false); RunAfters() end
+check(scans == scansBefore, "switching back and forth again doesn't look through every frame again (no stall)")
 -- Nothing idle: refreshing is no work, and nothing is greyed.
 MACROS[1].body = "#showtooltip\n/use item:118"
 Fire("UPDATE_MACROS"); RunAfters()
