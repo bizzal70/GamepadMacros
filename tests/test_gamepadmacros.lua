@@ -50,7 +50,7 @@ for _, macro in ipairs(ns.List()) do
     local body = macro.Body and macro.Body() or macro.body
     check(#body <= 255, macro.name .. " fits the game's macro size")
 end
-check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Mana Potion,Healthstone,Mount,Hearth,Fish,Save Gear,Wear Gear,Mark Target,Ready Check,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
+check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Mana Potion,Healthstone,Mount,Hearth,Fish,Done Fishing,Save Gear,Wear Gear,Mark Target,Ready Check,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
     "a paladin's macros: " .. table.concat(names, ","))
 CLASS = "WARRIOR"
 check(ns.List()[1].name == "Quest Item", "a class with no heal gets them without Heal Me")
@@ -76,7 +76,7 @@ SlashCmdList.GAMEPADMACROS("add")
 for _, name in ipairs(names) do check(Has(name), name .. " is added by /gpm add") end
 local account, character = GetNumMacros()
 check(character == charBefore + 4, "only Heal Me, Heal Nearest, Buff Nearest and Rez Nearest take character macro slots")
-check(account == 19, "the other nineteen are account-wide General macros: " .. account)
+check(account == 20, "the other twenty are account-wide General macros: " .. account)
 check(Body("Heal Me") == "#showtooltip\n/cast [help,nodead][@player] Holy Light",
     "Heal Me heals a friend you have targeted, else yourself, with the paladin's heal by name: " .. Body("Heal Me"))
 check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,nodead][@softfriend,help,nodead] Holy Light\n/stopmacro [@mouseover,help,nodead][@softfriend,help,nodead]\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] Holy Light\n/target focus\n/clearfocus",
@@ -84,7 +84,7 @@ check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,n
 check(Body("Buff Nearest"):find("/cast [help,nodead] Blessing of Might", 1, true) and not Body("Buff Nearest"):find("@player", 1, true),
     "Buff Nearest buffs them with the paladin's blessing, never you")
 SlashCmdList.GAMEPADMACROS("add")
-check(GetNumMacros() == 19, "asking again adds nothing twice")
+check(GetNumMacros() == 20, "asking again adds nothing twice")
 
 -- The quest item macro follows the bags.
 check(Body("Quest Item"):find("no quest item", 1, true), "with no quest item it says so when pressed")
@@ -351,7 +351,7 @@ local shown = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "macro") and rawget(f, "status") and f.__shown then shown[#shown + 1] = f.macro.name end
 end
-check(#shown == 23, "it lists every macro: " .. table.concat(shown, ","))
+check(#shown == 24, "it lists every macro: " .. table.concat(shown, ","))
 local parts = ns.WindowParts()
 local heads = {}
 for _, head in ipairs(parts.list.heads) do if head.__shown then heads[#heads + 1] = head.text.__text end end
@@ -689,6 +689,59 @@ do
     local hello = { name = "Hello", general = true, body = "/wave" }
     if not Has("Hello") then CreateMacro("Hello", 1, "/wave", false); ns.db.generalMade.Hello = true end
     check(ns.RemoveOne("Hello") and not Has("Hello") and not ns.db.generalMade.Hello, "one macro can be removed on its own")
+end
+
+-- 0.15.0: Done Fishing puts back what was held before the pole.
+do
+    local savedInstant, savedWorn, savedTime = C_Item.GetItemInfoInstant, GetInventoryItemID, GetTime
+    local WORN, now = {}, 1000
+    GetTime = function() return now end
+    GetInventoryItemID = function(_, slot) return WORN[slot] end
+    C_Item.GetItemInfoInstant = function(id)
+        if id == 6256 then return id, nil, nil, nil, nil, 2, 20 end
+        return id, nil, nil, nil, nil, 4, 0
+    end
+    ns.char.gear, ns.char.fishing = nil, false
+    if not Has("Done Fishing") then CreateMacro("Done Fishing", 1, "", false); ns.db.generalMade["Done Fishing"] = true end
+    local function Change(worn) WORN = worn; Fire("PLAYER_EQUIPMENT_CHANGED", 16); ns.BringUpToDate() end
+    local function Now() return Body("Done Fishing") end
+
+    Change({ [16] = 6256 })
+    check(Now():find("no weapons noted yet", 1, true), "a pole already on at first use: it says so")
+    Change({ [16] = 100, [17] = 200, [1] = 300 })
+    check(Now():find("^/run print%(\"GamepadMacros: no "), "not fishing: nothing to put back, and the button greys")
+    Change({ [16] = 6256, [1] = 300 })
+    check(Now() == "#showtooltip item:100\n/stopcasting\n/equipslot 16 item:100\n/equipslot 17 item:200",
+        "with the pole on: the weapon and shield held before it: " .. Now())
+    Change({ [16] = 6256, [1] = 301 })
+    check(Now():find("/equipslot 1 item:300", 1, true), "a fishing hat put on since goes back too")
+    IN_COMBAT = true; WORN = { [16] = 100, [1] = 301 }; ns.BringUpToDate(); IN_COMBAT = false
+    check(ns.char.gear[17] == 200, "swapping back in a fight forgets nothing")
+    Change({ [16] = 100, [1] = 301 })
+    check(Now() == "#showtooltip item:200\n/stopcasting\n/equipslot 17 item:200\n/equipslot 1 item:300",
+        "weapon back but not the shield: a second press finishes: " .. Now())
+    Change({ [16] = 100, [17] = 200, [1] = 300 })
+    check(not ns.char.fishing and Now():find("not holding a fishing pole", 1, true), "all back: done")
+    -- The off hand leaves a moment before the pole shows.
+    Change({ [16] = 100 }); now = now + 0.5; Change({ [16] = 6256 })
+    check(Now():find("/equipslot 17 item:200", 1, true), "the shield is still remembered when it leaves just before the pole shows")
+    -- Another weapon put on by hand is your choice.
+    Change({ [16] = 111 })
+    check(not ns.char.fishing and ns.char.gear[16] == 111, "a different weapon put on by hand is the new one")
+    -- What you leave off stops being offered after a while.
+    Change({ [16] = 111, [17] = 200 }); Change({ [16] = 6256 }); Change({ [16] = 111 })
+    check(ns.char.fishing, "the shield left off is offered")
+    now = now + 31; ns.BringUpToDate()
+    check(not ns.char.fishing and not ns.char.gear[17], "but not for ever")
+    -- Bare hands are not remembered as the weapon.
+    Change({}); Change({ [16] = 6256 })
+    check(Now():find("/equipslot 16 item:111", 1, true), "with empty hands before the pole, the last weapon comes back")
+    -- A relog with the pole on.
+    Fire("PLAYER_LOGIN")
+    check(Now():find("/equipslot 16 item:111", 1, true), "logging in with the pole on still knows the weapon")
+    C_Item.GetItemInfoInstant, GetInventoryItemID, GetTime = savedInstant, savedWorn, savedTime
+    ns.char.gear, ns.char.fishing = nil, false
+    Settle(); ns.BringUpToDate()
 end
 
 -- 0.11.2: a burst of changes brings the macros up to date once, reading

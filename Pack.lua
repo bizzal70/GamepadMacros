@@ -713,6 +713,94 @@ function ns.FishBody()
     return ("#showtooltip %s\n/cast %s"):format(cast, cast)
 end
 
+-- Done Fishing (0.15.0): puts back what you held before the pole went on.
+-- Your weapons are noted whenever you are not holding a pole (kept per
+-- character, so a relog with the pole in hand is fine), and left alone from
+-- the moment it goes on. The hat, gloves and boots too: the other places
+-- fishing gear is worn. Weapons first: they can be changed in a fight.
+local GEAR_SLOTS = { 16, 17, 1, 10, 8 }
+local RESTORE_SECONDS = 30   -- how long after the pole comes off a second press can finish the job
+local LOST_SECONDS = 2       -- an off hand gone this shortly before the pole shows was moved by the pole
+local restoreUntil, lostOff, lostAt
+
+local function Now() return type(GetTime) == "function" and GetTime() or 0 end
+
+local function WornGear()
+    local worn = {}
+    for _, slot in ipairs(GEAR_SLOTS) do
+        local ok, id = pcall(GetInventoryItemID, "player", slot)
+        if ok and type(id) == "number" then worn[slot] = id end
+    end
+    return worn
+end
+
+-- The slots that do not hold what they did before fishing.
+local function GearMissing(worn)
+    local missing, gear = {}, ns.char and ns.char.gear or {}
+    for _, slot in ipairs(GEAR_SLOTS) do
+        if gear[slot] and worn[slot] ~= gear[slot] then missing[#missing + 1] = slot end
+    end
+    return missing
+end
+
+-- Called when gear or bags change, before the macros are brought up to date.
+function ns.TrackGear()
+    if not ns.char or InCombatLockdown() then return end
+    local char, worn = ns.char, WornGear()
+    if ItemKind(worn[16]) == "pole" then
+        if not char.fishing then
+            char.fishing = true
+            if char.gear and not char.gear[17] and lostOff and Now() - lostAt <= LOST_SECONDS then
+                char.gear[17] = lostOff
+            end
+        end
+        lostOff, restoreUntil = nil, nil
+        return
+    end
+    if char.fishing then
+        -- The pole is off. Until everything is back (or you put on something
+        -- else yourself, or a while has passed) the macro can finish the job.
+        local gear = char.gear or {}
+        local own = (worn[16] and worn[16] ~= gear[16]) or (worn[17] and worn[17] ~= gear[17])
+        if not own and #GearMissing(worn) > 0 then
+            if not restoreUntil then
+                restoreUntil = Now() + RESTORE_SECONDS
+                if C_Timer and C_Timer.After and ns.BringUpToDate then
+                    C_Timer.After(RESTORE_SECONDS + 1, function() ns.BringUpToDate() end)
+                end
+            end
+            if Now() < restoreUntil then return end
+        end
+        char.fishing, restoreUntil = false, nil
+    end
+    if not worn[16] then return end   -- empty-handed: keep the last weapon known
+    local before = char.gear
+    if before and before[17] and not worn[17] and before[16] == worn[16] then
+        lostOff, lostAt = before[17], Now()
+    elseif worn[17] then
+        lostOff = nil
+    end
+    char.gear = worn
+end
+
+function ns.DoneFishingBody()
+    if not (ns.char and ns.char.fishing) then
+        return "/run print(\"GamepadMacros: no weapons to put back, you are not holding a fishing pole.\")"
+    end
+    if not ns.char.gear then
+        return "/run print(\"GamepadMacros: no weapons noted yet. Put them on by hand this once.\")"
+    end
+    local missing = GearMissing(WornGear())
+    if #missing == 0 then
+        return "/run print(\"GamepadMacros: no weapons to put back, you are wearing them.\")"
+    end
+    local lines = { "#showtooltip item:" .. ns.char.gear[missing[1]], "/stopcasting" }
+    for _, slot in ipairs(missing) do
+        lines[#lines + 1] = ("/equipslot %d item:%d"):format(slot, ns.char.gear[slot])
+    end
+    return table.concat(lines, "\n")
+end
+
 local function NoMarkers()
     if type(SetRaidTarget) ~= "function" then return "raid markers in this game" end
 end
@@ -797,8 +885,12 @@ function ns.List()
         body = ("#showtooltip item:%d\n/use item:%d"):format(HEARTHSTONE, HEARTHSTONE) }
     list[#list + 1] = { name = "Fish", group = "travel", general = true, icon = "Trade_Fishing",
         desc = "Puts on your fishing pole if needed, then fishes",
-        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first (Wear Gear puts your weapons back). When the bobber splashes, press interact (X) to reel in.",
+        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first (Done Fishing puts your weapons back). When the bobber splashes, press interact (X) to reel in.",
         spells = { "Fishing" }, Body = ns.FishBody, body = ns.FishBody() }
+    list[#list + 1] = { name = "Done Fishing", group = "travel", general = true, icon = "INV_Sword_04",
+        desc = "Puts your weapons back on after fishing",
+        how = "Takes the fishing pole off and puts back what you held before it: your weapon, and your shield or off hand. A hat, gloves or boots you changed while fishing go back too. Nothing to save first: GamepadMacros notes your weapons before the pole goes on. If a fish pulls you into a fight, it still puts your weapons back (the game does not allow the rest in a fight). If something is left over, press it again.",
+        spells = { "Fishing" }, Body = ns.DoneFishingBody, body = ns.DoneFishingBody() }
     list[#list + 1] = { name = "Save Gear", group = "group", general = true, icon = "INV_Chest_Chain",
         desc = "Saves what you are wearing as a gear set",
         how = "Saves everything you are wearing as the gear set \"" .. GEAR_SET .. "\", replacing what was saved before. Wear Gear puts it back on.",

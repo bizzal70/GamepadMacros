@@ -20,6 +20,8 @@ local accountDefaults = {
 local charDefaults = {
     made = {},           -- name -> true for each character macro this addon added (Heal Me)
     written = {},        -- name -> the text this addon last gave each character macro
+    gear = nil,          -- slot -> item ID worn when last not fishing (Done Fishing)
+    fishing = false,     -- a fishing pole is on, or just came off
 }
 
 function ns.Print(msg)
@@ -496,9 +498,12 @@ frame:RegisterEvent("ADDON_LOADED")
 
 -- After bags, quests or items change: the macros that follow the bags.
 local function BringUpToDate()
+    ns.Try("TrackGear", ns.TrackGear)
     if ns.updatePending then ns.UpdateAllMacros() else ns.UpdateItemMacros() end
     ns.RefreshWindow()
 end
+
+ns.BringUpToDate = BringUpToDate
 
 -- Bags, gear, quests and spells change in bursts (a loot, a gear swap, a
 -- form change): the macros are brought up to date once, a moment later.
@@ -550,6 +555,7 @@ frame:SetScript("OnEvent", function(self, event, arg)
     elseif event == "PLAYER_LOGIN" then
         AdoptFromMacroKit()
         ns.Try("RemoveRetired", ns.RemoveRetired)
+        ns.Try("TrackGear", ns.TrackGear)
         ns.UpdateAllMacros()
         if not ns.db.welcomed then
             ns.db.welcomed = true

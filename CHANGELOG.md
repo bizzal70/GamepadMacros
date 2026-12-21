@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.15.0
+
+- **New macro: Done Fishing.** One press takes the fishing pole off and puts back what you held before it: your weapon, and your shield or off hand. A hat, gloves or boots you changed while fishing go back too. There is nothing to save first: GamepadMacros notes your weapons before the pole goes on, for each character. It is grey on your bar when there is nothing to put back. Add it in the window (/gpm), under Travel and fishing.
+
 ## 0.14.3
 
 - Less lag on a handheld: switching between the trackpad or screen and the controller no longer looks through every frame of the game's interface each time (a short stall, twice, on every switch). It now looks once for controller on and once for off.
