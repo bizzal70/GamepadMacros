@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.15.1
+
+- "On your bars" now sees every button of the controller layout. Macros on its second and third pages, or on a stance's own buttons, still said "To bar", and could be put on twice.
+
 ## 0.15.0
 
 - **New macro: Done Fishing.** One press takes the fishing pole off and puts back what you held before it: your weapon, and your shield or off hand. A hat, gloves or boots you changed while fishing go back too. There is nothing to save first: GamepadMacros notes your weapons before the pole goes on, for each character. It is grey on your bar when there is nothing to put back. Add it in the window (/gpm), under Travel and fishing.

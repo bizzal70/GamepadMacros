@@ -6,7 +6,10 @@ local addonName, ns = ...
 -- so this works with the default bars, the controller layout's buttons and
 -- bar addons alike. The same file is in MacroKit.
 
-local LAST_SLOT = 200
+-- Forever's controller layout keeps its three pages, and a set for each
+-- stance, past the usual slots: a warrior's run well over 200. Asking about
+-- a slot that isn't there does no harm.
+local LAST_SLOT = 500
 
 local function SlotOf(frame)
     local value = rawget(frame, "action")
