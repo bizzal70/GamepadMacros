@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.15.2
+
+- **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
+
 ## 0.15.1
 
 - "On your bars" now sees every button of the controller layout. Macros on its second and third pages, or on a stance's own buttons, still said "To bar", and could be put on twice.
