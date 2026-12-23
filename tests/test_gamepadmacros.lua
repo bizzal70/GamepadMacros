@@ -50,7 +50,7 @@ for _, macro in ipairs(ns.List()) do
     local body = macro.Body and macro.Body() or macro.body
     check(#body <= 255, macro.name .. " fits the game's macro size")
 end
-check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Mana Potion,Healthstone,Mount,Hearth,Fish,Done Fishing,Save Gear,Wear Gear,Mark Target,Ready Check,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
+check(table.concat(names, ",") == "Heal Me,Heal Nearest,Buff Nearest,Rez Nearest,Quest Item,Bandage,Eat & Drink,Potion,Recover,Mana Potion,Healthstone,Mount,Hearth,Fish,Done Fishing,Save Gear,Wear Gear,Mark Target,Ready Check,Leave Group,Hello,Thanks,Follow Me,Need Help,Screenshot",
     "a paladin's macros: " .. table.concat(names, ","))
 CLASS = "WARRIOR"
 check(ns.List()[1].name == "Quest Item", "a class with no heal gets them without Heal Me")
@@ -76,7 +76,7 @@ SlashCmdList.GAMEPADMACROS("add")
 for _, name in ipairs(names) do check(Has(name), name .. " is added by /gpm add") end
 local account, character = GetNumMacros()
 check(character == charBefore + 4, "only Heal Me, Heal Nearest, Buff Nearest and Rez Nearest take character macro slots")
-check(account == 20, "the other twenty are account-wide General macros: " .. account)
+check(account == 21, "the other twenty-one are account-wide General macros: " .. account)
 check(Body("Heal Me") == "#showtooltip\n/cast [help,nodead][@player] Holy Light",
     "Heal Me heals a friend you have targeted, else yourself, with the paladin's heal by name: " .. Body("Heal Me"))
 check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,nodead][@softfriend,help,nodead] Holy Light\n/stopmacro [@mouseover,help,nodead][@softfriend,help,nodead]\n/focus\n/cleartarget\n/targetfriendplayer\n/cast [help,nodead] Holy Light\n/target focus\n/clearfocus",
@@ -84,7 +84,7 @@ check(Body("Heal Nearest") == "#showtooltip Holy Light\n/cast [@mouseover,help,n
 check(Body("Buff Nearest"):find("/cast [help,nodead] Blessing of Might", 1, true) and not Body("Buff Nearest"):find("@player", 1, true),
     "Buff Nearest buffs them with the paladin's blessing, never you")
 SlashCmdList.GAMEPADMACROS("add")
-check(GetNumMacros() == 20, "asking again adds nothing twice")
+check(GetNumMacros() == 21, "asking again adds nothing twice")
 
 -- The quest item macro follows the bags.
 check(Body("Quest Item"):find("no quest item", 1, true), "with no quest item it says so when pressed")
@@ -351,7 +351,7 @@ local shown = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "macro") and rawget(f, "status") and f.__shown then shown[#shown + 1] = f.macro.name end
 end
-check(#shown == 24, "it lists every macro: " .. table.concat(shown, ","))
+check(#shown == 25, "it lists every macro: " .. table.concat(shown, ","))
 local parts = ns.WindowParts()
 local heads = {}
 for _, head in ipairs(parts.list.heads) do if head.__shown then heads[#heads + 1] = head.text.__text end end
@@ -715,6 +715,12 @@ do
         "with the pole on: the weapon and shield held before it: " .. Now())
     Change({ [16] = 6256, [1] = 301 })
     check(Now():find("/equipslot 1 item:300", 1, true), "a fishing hat put on since goes back too")
+    -- 0.29.0: Fish does Done Fishing's job when it's time to fight.
+    Change({ [16] = 6256, [1] = 300 })
+    check(ns.FishBody() == "#showtooltip [combat][harm,nodead] item:100; Fishing\n/stopcasting [combat][harm,nodead]\n"
+        .. "/equipslot [combat][harm,nodead] 16 item:100\n/equipslot [combat][harm,nodead] 17 item:200\n/cast [nocombat,noharm][nocombat,dead] Fishing",
+        "with the pole on, Fish puts the weapons back in a fight or at an enemy, and fishes otherwise: " .. ns.FishBody())
+    Change({ [16] = 6256, [1] = 301 })
     IN_COMBAT = true; WORN = { [16] = 100, [1] = 301 }; ns.BringUpToDate(); IN_COMBAT = false
     check(ns.char.gear[17] == 200, "swapping back in a fight forgets nothing")
     Change({ [16] = 100, [1] = 301 })
@@ -742,6 +748,23 @@ do
     C_Item.GetItemInfoInstant, GetInventoryItemID, GetTime = savedInstant, savedWorn, savedTime
     ns.char.gear, ns.char.fishing = nil, false
     Settle(); ns.BringUpToDate()
+end
+
+-- 0.29.0: Recover is Potion in a fight and Eat & Drink out of one.
+do
+    local potion, eat = ns.PotionBody, ns.EatDrinkBody
+    local P, E = "#showtooltip item:858\n/use item:858", "#showtooltip item:4540\n/use item:4540"
+    local none = "/run print(\"GamepadMacros: no x in your bags.\")"
+    ns.PotionBody, ns.EatDrinkBody = function() return P end, function() return E end
+    check(ns.RecoverBody() == "#showtooltip [combat] item:858; item:4540\n/use [combat] item:858; item:4540", "Recover: potion in a fight, food out of one")
+    E = none
+    check(ns.RecoverBody():find("^#showtooltip item:858\n/use %[combat%] item:858\n/run ") and ns.RecoverBody():find("no food or drink", 1, true), "with no food it still drinks the potion in a fight, and says so outside")
+    P, E = none, "#showtooltip item:4540\n/use item:4540"
+    check(ns.RecoverBody():find("^#showtooltip item:4540\n/use %[nocombat%] item:4540\n/run ") and ns.RecoverBody():find("no healing potion", 1, true), "with no potion it eats outside a fight, and says so in one")
+    E = none
+    check(ns.RecoverBody():find("^/run print"), "with neither it says so (and greys)")
+    for _, m in ipairs(ns.List()) do if m.name == "Recover" then check(m.general and m.Body == ns.RecoverBody, "Recover is offered and kept up to date") end end
+    ns.PotionBody, ns.EatDrinkBody = potion, eat
 end
 
 -- 0.11.2: a burst of changes brings the macros up to date once, reading

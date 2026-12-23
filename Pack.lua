@@ -661,6 +661,21 @@ function ns.PotionBody()
 end
 function ns.HealthstoneBody() return UseItem(ns.BestBagItem(HEALTHSTONE), "Healthstone") end
 
+-- Recover (0.29.0): Potion in a fight, Eat & Drink out of one, on one
+-- button. It follows Eat & Drink's step, since both are rewritten together.
+function ns.RecoverBody()
+    local potion = ns.PotionBody():match("^#showtooltip item:%d+\n/use item:(%d+)$")
+    local eat = ns.EatDrinkBody():match("^#showtooltip item:%d+\n/use item:(%d+)$")
+    if potion and eat then
+        return ("#showtooltip [combat] item:%s; item:%s\n/use [combat] item:%s; item:%s"):format(potion, eat, potion, eat)
+    elseif potion then
+        return ("#showtooltip item:%s\n/use [combat] item:%s\n/run if not UnitAffectingCombat(\"player\") then print(\"GamepadMacros: no food or drink in your bags.\") end"):format(potion, potion)
+    elseif eat then
+        return ("#showtooltip item:%s\n/use [nocombat] item:%s\n/run if UnitAffectingCombat(\"player\") then print(\"GamepadMacros: no healing potion in your bags.\") end"):format(eat, eat)
+    end
+    return "/run print(\"GamepadMacros: no healing potion, food or drink in your bags.\")"
+end
+
 -- The mount to call: one learned in the game's mount collection, a
 -- favourite first, else a mount item in the bags. Returns a spell name or
 -- an item ID (and which it is), or nil. Mounts come at level 40 in Forever.
@@ -703,12 +718,26 @@ function ns.PoleInBags()
     if not snapshot then Snapshot() end
     return snapshot.poles and snapshot.poles[1] or nil
 end
+-- 0.29.0: with the pole on, Fish also does Done Fishing's job when it's
+-- time to fight (in a fight, or with a living enemy targeted), so one
+-- button does both. Conditions only: in Forever a line that fails uses up
+-- the press, so a macro can't fall through from one spell to the next.
+local FIGHT = "[combat][harm,nodead]"
 function ns.FishBody()
     local cast = CastName("Fishing")
     local pole = ns.PoleInBags()
     local okWorn, worn = pcall(GetInventoryItemID, "player", 16)
     if pole and not (okWorn and ItemKind(worn) == "pole") then
         return ("#showtooltip %s\n/equip item:%d\n/cast %s"):format(cast, pole, cast)
+    end
+    local back = ns.WeaponsBack and ns.WeaponsBack()
+    if back then
+        local lines = { ("#showtooltip %s item:%d; %s"):format(FIGHT, back[1].item, cast), "/stopcasting " .. FIGHT }
+        for _, swap in ipairs(back) do
+            lines[#lines + 1] = ("/equipslot %s %d item:%d"):format(FIGHT, swap.slot, swap.item)
+        end
+        lines[#lines + 1] = "/cast [nocombat,noharm][nocombat,dead] " .. cast
+        return table.concat(lines, "\n")
     end
     return ("#showtooltip %s\n/cast %s"):format(cast, cast)
 end
@@ -781,6 +810,17 @@ function ns.TrackGear()
         lostOff = nil
     end
     char.gear = worn
+end
+
+-- What Done Fishing would put back, weapons first: { {slot, item}, ... },
+-- or nil when there is nothing to put back.
+function ns.WeaponsBack()
+    if not (ns.char and ns.char.fishing and ns.char.gear) then return nil end
+    local missing = GearMissing(WornGear())
+    if #missing == 0 then return nil end
+    local back = {}
+    for _, slot in ipairs(missing) do back[#back + 1] = { slot = slot, item = ns.char.gear[slot] } end
+    return back
 end
 
 function ns.DoneFishingBody()
@@ -865,6 +905,10 @@ function ns.List()
         desc = "Drinks your best healing potion",
         how = "Drinks the best healing potion in your bags that you can use, for an emergency in a fight. A character with mana and no healing potion left drinks a mana potion instead.",
         Body = ns.PotionBody, body = ns.PotionBody() }
+    list[#list + 1] = { name = "Recover", group = "bags", general = true, icon = "INV_Potion_51",
+        desc = "Potion in a fight, Eat & Drink out of one",
+        how = "One button for getting your health back. In a fight it drinks your best healing potion (like Potion); out of a fight it eats or drinks (like Eat & Drink, two presses when you need both). Use it in place of those two to free a button.",
+        Body = ns.RecoverBody, body = ns.RecoverBody() }
     if class ~= "WARRIOR" and class ~= "ROGUE" then
         list[#list + 1] = { name = "Mana Potion", group = "bags", general = true, icon = "INV_Potion_76",
             desc = "Drinks your best mana potion",
@@ -885,7 +929,7 @@ function ns.List()
         body = ("#showtooltip item:%d\n/use item:%d"):format(HEARTHSTONE, HEARTHSTONE) }
     list[#list + 1] = { name = "Fish", group = "travel", general = true, icon = "Trade_Fishing",
         desc = "Puts on your fishing pole if needed, then fishes",
-        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first (Done Fishing puts your weapons back). When the bobber splashes, press interact (X) to reel in.",
+        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first. When the bobber splashes, press interact (X) to reel in. Time to fight? In a fight, or with an enemy targeted, the same button puts your weapons back, so you don't need Done Fishing on a bar.",
         spells = { "Fishing" }, Body = ns.FishBody, body = ns.FishBody() }
     list[#list + 1] = { name = "Done Fishing", group = "travel", general = true, icon = "INV_Sword_04",
         desc = "Puts your weapons back on after fishing",

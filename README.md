@@ -14,11 +14,12 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Bandage | Uses your best bandage |
 | Eat & Drink | Starts with what you need most: a paladin, priest, shaman or druid drinks first (you can heal yourself); a mage, warlock or hunter starts with the lower bar; a warrior or rogue only eats. Once you are sitting, a second press uses the other one. Back to the first when you move or stand up. Skips buff (Well Fed) food |
 | Potion | Drinks your best healing potion |
+| Recover | Potion in a fight, Eat & Drink out of one: one button in place of those two |
 | Mana Potion | Drinks your best mana potion (classes with mana) |
 | Healthstone | Uses the Healthstone in your bags, whichever kind |
 | Mount | Gets on your mount (a favourite first), or off it on the next press; leaves travel form first. Mounts come at level 40 |
 | Hearth | Uses your Hearthstone |
-| Fish | Puts on your fishing pole if it is in your bags, then casts Fishing |
+| Fish | Puts on your fishing pole if it is in your bags, then casts Fishing. In a fight, or with an enemy targeted, it puts your weapons back instead, so Done Fishing can come off your bars |
 | Done Fishing | Takes the pole off and puts back the weapon and off hand you held before it (and a hat, gloves or boots you changed while fishing). Nothing to save first |
 | Save Gear | Saves what you are wearing as the gear set "GamepadMacros" |
 | Wear Gear | Puts that gear set back on (not in combat) |
@@ -28,7 +29,7 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Hello, Thanks, Follow Me, Need Help | The /wave, /thank, /followme and /helpme emotes, for when there is no keyboard to type on |
 | Screenshot | Takes a screenshot, the same as the Print Screen key, for when there is no keyboard |
 
-The macros that use something from your bags (Quest Item, Bandage, Eat & Drink, Potion, Mana Potion, Healthstone, Mount, Fish) follow your bags as they change, outside combat, and always pick the best item your character is high enough to use. Done Fishing follows what you wear in the same way. All but Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are account-wide General macros, so they use none of a character's 18 macro slots and every character shares them.
+The macros that use something from your bags (Quest Item, Bandage, Eat & Drink, Potion, Recover, Mana Potion, Healthstone, Mount, Fish) follow your bags as they change, outside combat, and always pick the best item your character is high enough to use. Done Fishing follows what you wear in the same way. All but Heal Me, Heal Nearest, Buff Nearest and Rez Nearest are account-wide General macros, so they use none of a character's 18 macro slots and every character shares them.
 
 ## Using it
 

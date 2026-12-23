@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.16.0
+
+- **Fewer buttons: Fish now does Done Fishing's job too.** With your pole on, Fish puts your weapons (and shield) back when you're in a fight or have an enemy targeted, and fishes the rest of the time. Done Fishing can come off your bars.
+- **New: Recover.** One button for getting your health back: your best healing potion in a fight, Eat & Drink out of one. Use it in place of Potion and Eat & Drink. Add it from /gpm.
+
 ## 0.15.2
 
 - **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
