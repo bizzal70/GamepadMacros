@@ -19,7 +19,7 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Healthstone | Uses the Healthstone in your bags, whichever kind |
 | Mount | Gets on your mount (a favourite first), or off it on the next press; leaves travel form first. Mounts come at level 40 |
 | Hearth | Uses your Hearthstone |
-| Fish | Puts on your fishing pole if it is in your bags, then casts Fishing. In a fight, or with an enemy targeted, it puts your weapons back instead, so Done Fishing can come off your bars |
+| Fish | Puts on your fishing pole if it is in your bags, then casts Fishing. In a fight, or with an enemy targeted, it puts your weapons back instead, so Done Fishing can come off your bars. If the cast misses the water, your weapons go back on by themselves (Options can turn that off) |
 | Done Fishing | Takes the pole off and puts back the weapon and off hand you held before it (and a hat, gloves or boots you changed while fishing). Nothing to save first |
 | Save Gear | Saves what you are wearing as the gear set "GamepadMacros" |
 | Wear Gear | Puts that gear set back on (not in combat) |
@@ -39,6 +39,8 @@ The window lists the macros under headings (Healing and help, From your bags, Tr
 
 1. Click **Add** on a macro, or **Add all** (the controller's **Y**).
 2. Click **To bar**: the macro goes on the first empty button of your action bars. Or drag it from the window onto a slot (or click it once to pick it up, then click the slot). Rows say *On your bars* once it's there.
+
+With a controller there is **Set button** in place of To bar: choose it, then press the button you want the macro on. That can be a D-pad direction, or any of the eight buttons while you hold the left trigger, the right, or both. If the button has something already, it says what, and only replaces it when you press the button again. If the macro was on another button, that one is cleared (a stance's own bar is kept separate). **First free button** picks one for you, and B cancels. Nothing is cast while the page is open. The list then says which button each macro is on.
 
 Nothing is added until you ask. A macro you made yourself with the same name is never overwritten: if one only looks like GamepadMacros' own (a plain "use this item" Potion, say), it's left alone, and its row offers **Keep updated** in case GamepadMacros really made it and lost track. **Remove** in the window asks you to press it twice. Each time you log in, the macros GamepadMacros added are brought up to date with the version you have installed (it says in chat which ones changed); one you have edited yourself is left alone. If the game cannot do something (gear sets, for example), that macro says what it needs instead of being added.
 

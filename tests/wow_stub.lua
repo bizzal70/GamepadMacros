@@ -17,7 +17,7 @@ local function Stub()
         -- Enough widget behaviour for the window tests to read back.
         if k == "Show" then return function(self) self.__shown = true end end
         if k == "Hide" then return function(self) self.__shown = false end end
-        if k == "IsShown" then return function(self) return self.__shown ~= false and self.__shown ~= nil end end
+        if k == "IsShown" or k == "IsVisible" then return function(self) return self.__shown ~= false and self.__shown ~= nil end end
         if k == "SetShown" then return function(self, v) assert(type(v) == "boolean", "SetShown needs a boolean"); self.__shown = v end end
         if k == "SetText" then return function(self, t) self.__text = t end end
         if k == "GetText" then return function(self) return self.__text end end

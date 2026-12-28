@@ -823,6 +823,84 @@ function ns.WeaponsBack()
     return back
 end
 
+-- 0.18.0: Fish puts the pole on before it casts, so when there is no water
+-- where you're looking you'd be left standing with a pole. Then your weapons
+-- go back on by themselves, never in a fight. Only the weapons: a fishing
+-- hat or gloves you chose to wear stay on.
+-- The game's own words for it, in its language; its English as a fallback.
+local function NoWater(message)
+    if type(message) ~= "string" or (issecretvalue and issecretvalue(message)) then return false end
+    for _, name in ipairs({ "SPELL_FAILED_NOT_FISHABLE", "SPELL_FAILED_TOO_SHALLOW" }) do
+        local words = _G[name]
+        if type(words) == "string" and words ~= "" and message:find(words, 1, true) then return true end
+    end
+    local low = message:lower()
+    return low:find("fishable", 1, true) ~= nil or low:find("too shallow", 1, true) ~= nil
+end
+
+local function Busy()
+    for _, name in ipairs({ "UnitChannelInfo", "UnitCastingInfo" }) do
+        local ok, cast = pcall(function() return _G[name] and _G[name]("player") end)
+        if ok and cast ~= nil then return true end
+    end
+    return false
+end
+
+local function WeaponsMissing()
+    local back = {}
+    for _, swap in ipairs(ns.WeaponsBack() or {}) do
+        if swap.slot == 16 or swap.slot == 17 then back[#back + 1] = swap end
+    end
+    return back
+end
+
+-- A few tries: the pole may still be on its way to your hands.
+local missToken = 0
+function ns.OnNoWater()
+    if not (ns.char and ns.db and ns.db.missBack ~= false and ns.Exists("Fish") and C_Timer and C_Timer.After) then return end
+    missToken = missToken + 1
+    local token, tried = missToken, false
+    local function Try(left)
+        -- A newer miss, a fight, or a cast that did work: leave it be.
+        if token ~= missToken or InCombatLockdown() or Busy() then return end
+        ns.TrackGear()
+        local back = WeaponsMissing()
+        if #back == 0 then
+            if tried then ns.Print("No water there: your weapons are back on. Fish again and the pole goes back on.") end
+            if tried or left == 0 then return end
+        else
+            tried = true
+            for _, swap in ipairs(back) do
+                if C_Item and C_Item.EquipItemByName then pcall(C_Item.EquipItemByName, swap.item, swap.slot) end
+            end
+        end
+        if left > 0 then C_Timer.After(0.5, function() Try(left - 1) end) end
+    end
+    C_Timer.After(0.4, function() Try(4) end)
+end
+
+-- What the game said when Fishing failed for another reason is kept (the
+-- last one), so /gpm debug can show words this doesn't know.
+do
+    local lastError, errorAt, failedAt
+    local function Note()
+        if lastError and failedAt and math.abs(errorAt - failedAt) < 0.5 and ns.char then ns.char.fishError = lastError end
+    end
+    local watch = CreateFrame("Frame")
+    pcall(watch.RegisterEvent, watch, "UI_ERROR_MESSAGE")
+    pcall(watch.RegisterUnitEvent, watch, "UNIT_SPELLCAST_FAILED", "player")
+    watch:SetScript("OnEvent", function(_, event, _, second, third)
+        if event == "UI_ERROR_MESSAGE" then
+            if NoWater(second) then ns.Try("OnNoWater", ns.OnNoWater) return end
+            if type(second) == "string" and not (issecretvalue and issecretvalue(second)) then lastError, errorAt = second, Now(); Note() end
+        elseif type(third) == "number" and not (issecretvalue and issecretvalue(third)) then
+            local ok, name = pcall(function() return C_Spell.GetSpellName(third) end)
+            if ok and name == CastName("Fishing") then failedAt = Now(); Note() end
+        end
+    end)
+    ns.fishWatch = watch   -- for the tests
+end
+
 function ns.DoneFishingBody()
     if not (ns.char and ns.char.fishing) then
         return "/run print(\"GamepadMacros: no weapons to put back, you are not holding a fishing pole.\")"
@@ -929,7 +1007,7 @@ function ns.List()
         body = ("#showtooltip item:%d\n/use item:%d"):format(HEARTHSTONE, HEARTHSTONE) }
     list[#list + 1] = { name = "Fish", group = "travel", general = true, icon = "Trade_Fishing",
         desc = "Puts on your fishing pole if needed, then fishes",
-        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first. When the bobber splashes, press interact (X) to reel in. Time to fight? In a fight, or with an enemy targeted, the same button puts your weapons back, so you don't need Done Fishing on a bar.",
+        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first. When the bobber splashes, press interact (X) to reel in. No water there? Your weapons go back on by themselves. Time to fight? In a fight, or with an enemy targeted, the same button puts your weapons back, so you don't need Done Fishing on a bar.",
         spells = { "Fishing" }, Body = ns.FishBody, body = ns.FishBody() }
     list[#list + 1] = { name = "Done Fishing", group = "travel", general = true, icon = "INV_Sword_04",
         desc = "Puts your weapons back on after fishing",

@@ -45,6 +45,7 @@ local ticks = {}
 local chosen, hovered
 local removeArmed, removeOneArmed = false, nil
 local shownMacros = {}
+local onPad = {}   -- macro name -> its controller button, "LT + A" (SetButton.lua)
 
 local function Icon(macro)
     if macro.icon then return "Interface\\Icons\\" .. macro.icon end
@@ -112,8 +113,11 @@ local function ShowDetails(macro)
         info.first = { text = "Keep updated", active = not inCombat, onClick = function() ns.Adopt(macro.name) end }
         info.note = "This looks like GamepadMacros' own, but it has no record of making it. Keep updated has it follow your bags again; leave it if you wrote it yourself."
     elseif where == "have" or where == "bars" then
-        info.status = where == "bars" and L.Paint(L.BLUE, "In your macros, on your bars") or L.Paint(L.GREEN, "In your macros")
-        if where == "bars" then
+        info.status = where == "bars" and L.Paint(L.BLUE, onPad[macro.name] and ("On " .. onPad[macro.name]) or "In your macros, on your bars") or L.Paint(L.GREEN, "In your macros")
+        if ns.SetButton.Ready() then
+            info.first = { text = "Set button", active = not inCombat, onClick = function() ns.SetButton.Open(macro.name) end }
+            info.note = scope .. " Set button: press the button you want it on."
+        elseif where == "bars" then
             info.first = { text = "Pick up", active = not inCombat, onClick = function() PickUp(macro) end }
             info.note = scope .. " Pick up puts it on your cursor, to move it to another button."
         else
@@ -184,12 +188,12 @@ local function Fill(row, macro, onBars, inCombat)
         row.add:SetActive(not inCombat)
     elseif where == "have" then
         row.status:SetText(L.Paint(L.GREEN, "In your macros"))
-        row.mode = "bar"
-        row.add:SetLabel("To bar")
+        row.mode = ns.SetButton.Ready() and "set" or "bar"
+        row.add:SetLabel(row.mode == "set" and "Set button" or "To bar")
         row.add:Show()
         row.add:SetActive(not inCombat)
     elseif where == "bars" then
-        row.status:SetText(L.Paint(L.BLUE, "On your bars"))
+        row.status:SetText(L.Paint(L.BLUE, onPad[macro.name] and ("On " .. onPad[macro.name]) or "On your bars"))
         row.add:Hide()
     else
         row.status:SetText(L.Paint(L.GREY, "Needs " .. tostring(missing)))
@@ -204,6 +208,7 @@ local function Refresh()
     local onBars = ns.MacrosOnBars and ns.MacrosOnBars() or {}
     local _, class = UnitClass("player")
     local className = UnitClass("player")
+    onPad = ns.SetButton.Map(18)
     window.subtitle:SetText("One button each, for playing with a controller" .. (className and ("  |cff999999-|r  " .. className) or ""))
 
     -- Under their headings, in the pack's order.
@@ -277,6 +282,7 @@ local function Refresh()
     if options and options:IsShown() then
         ticks.button:SetTicked(ns.db.minimapButton and true or false)
         ticks.dim:SetTicked(ns.db.dimIdle ~= false)
+        ticks.miss:SetTicked(ns.db.missBack ~= false)
     end
 end
 
@@ -286,7 +292,17 @@ local function CreateWindow()
     window:SetScript("OnHide", function()
         hovered = nil
         if options then options:Hide() end
+        ns.SetButton.Close()
     end)
+    -- B on the Set button page goes back to the list.
+    window.padBack = function()
+        if not ns.SetButton.Shown() then return false end
+        ns.SetButton.Close()
+        return true
+    end
+    window.padHints = function()
+        return ns.SetButton.Shown() and { front = "{LT} {RT} + a button", a = "First free button", go = false, close = "Cancel" } or {}
+    end
     ns.CloseWithPadB(window, addonName .. "Window")
 
     optionsButton = L.Button(window.head, "Options", function()
@@ -305,6 +321,7 @@ local function CreateWindow()
         onAction = function(row)
             Choose(row.macro.name)
             if row.mode == "bar" then ns.ToBar(row.macro.name)
+            elseif row.mode == "set" then ns.SetButton.Open(row.macro.name)
             elseif row.mode == "adopt" then ns.Adopt(row.macro.name)
             else ns.AddOne(row.macro) end
         end,
@@ -337,9 +354,11 @@ local function CreateWindow()
             end)
         end
     end, nil, 150, 34)
-    window.foot.hint:SetText("Drag a row to your bars, or press To bar.\nBag macros keep up with your bags.")
+    window.foot.hint:SetText((ns.SetButton.Ready() and "Set button: press the one you want."
+        or "Drag a row to your bars, or press To bar.") .. "\nBag macros keep up with your bags.")
     window.foot.hint:SetPoint("LEFT", removeButton, "RIGHT", L.GAP, 0)
 
+    ns.SetButton.Build(window)
     options = L.Cover(window, "Options")
     ticks.button = L.Tick(options, "Show the minimap button", "It shows once you use a controller, and opens this window.",
         function()
@@ -360,11 +379,19 @@ local function CreateWindow()
         end)
     ticks.dim:SetPoint("TOPLEFT", 18, -96)
     ticks.dim:SetPoint("RIGHT", options, "RIGHT", -18, 0)
+    ticks.miss = L.Tick(options, "Weapons back when Fish finds no water",
+        "Fish puts your pole on first. If the cast misses the water, your weapons go back on by themselves.",
+        function()
+            ns.db.missBack = ns.db.missBack == false
+            ns.RefreshWindow()
+        end)
+    ticks.miss:SetPoint("TOPLEFT", 18, -142)
+    ticks.miss:SetPoint("RIGHT", options, "RIGHT", -18, 0)
     local shift = L.Text(options, "GameFontHighlightSmall", "LEFT", true)
-    shift:SetPoint("TOPLEFT", 20, -156)
+    shift:SetPoint("TOPLEFT", 20, -202)
     shift:SetPoint("RIGHT", options, "RIGHT", -18, 0)
-    shift:SetText("Putting a macro on the controller: open the game's action bars for the controller, then To bar here, "
-        .. "or drag a row onto a button. Macros with a Shift choice (from MacroKit) need a controller Shift button: "
+    shift:SetText("Putting a macro on the controller: choose it, then Set button, and press the button you want. "
+        .. "Macros with a Shift choice (from MacroKit) need a controller Shift button: "
         .. "MacroKit's Options can set one.")
     options:SetScript("OnShow", function() ns.RefreshWindow() end)
 

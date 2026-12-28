@@ -445,6 +445,7 @@ do
     Fire("PLAYER_REGEN_DISABLED")
     check(bound[w] == nil, "when a fight starts, B is handed back at once")
     Fire("PLAYER_REGEN_ENABLED"); Settle()
+    for _ = 1, 12 do ns.DPad.WaitTick(nil, 0.1) end   -- thumbs still for a second
     check(bound[w] == "PAD2", "and borrowed again once the fight is over")
     w:Hide(); w.__scripts.OnHide(w)
 end
@@ -765,6 +766,165 @@ do
     check(ns.RecoverBody():find("^/run print"), "with neither it says so (and greys)")
     for _, m in ipairs(ns.List()) do if m.name == "Recover" then check(m.general and m.Body == ns.RecoverBody, "Recover is offered and kept up to date") end end
     ns.PotionBody, ns.EatDrinkBody = potion, eat
+end
+
+-- 0.18.0: a cast that misses the water puts your weapons back.
+do
+    Settle(); IN_COMBAT = false
+    local saved = { GetInventoryItemID, C_Item.EquipItemByName, C_Item.GetItemInfoInstant, UnitChannelInfo, UnitCastingInfo, GetTime }
+    local WORN, equips, now = { [16] = 100, [17] = 200, [1] = 300 }, {}, 5000
+    GetTime = function() return now end
+    GetInventoryItemID = function(_, slot) return WORN[slot] end
+    C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, id == 6256 and 2 or 4, id == 6256 and 20 or 0 end
+    C_Item.EquipItemByName = function(id, slot) assert(not IN_COMBAT, "equip in a fight"); equips[#equips + 1] = slot; WORN[slot] = id end
+    local channel
+    UnitChannelInfo = function() return channel end
+    UnitCastingInfo = function() end
+    ns.char.gear, ns.char.fishing = nil, false
+    for _, m in ipairs(ns.List()) do if m.name == "Fish" and not Has("Fish") then ns.AddOne(m, true) end end
+    local function Error(words) ns.fishWatch.__scripts.OnEvent(ns.fishWatch, "UI_ERROR_MESSAGE", 50, words) end
+    local function Pole() WORN = { [16] = 6256, [1] = 301 } end
+    local MISS = "Your cast didn't land in fishable water"
+    ns.TrackGear()
+    -- The error can come before the pole shows in your hands.
+    Error(MISS); check(#equips == 0, "miss: nothing in the same moment")
+    Pole(); Settle()
+    check(WORN[16] == 100 and WORN[17] == 200 and WORN[1] == 301, "miss: weapon and shield go back; the hat you chose stays")
+    check(PRINTED[#PRINTED]:find("your weapons are back on", 1, true), "miss: and it says so")
+    -- Another language: by the game's own words.
+    ns.char.fishing = false; WORN[1] = 300; ns.TrackGear(); Pole(); equips = {}
+    Error("Kein Wasser"); Settle(); check(#equips == 0, "miss: other errors change nothing")
+    SPELL_FAILED_NOT_FISHABLE = "Kein Wasser"
+    Error("Kein Wasser"); Settle(); check(WORN[16] == 100, "miss: the game's own words count in any language")
+    SPELL_FAILED_NOT_FISHABLE = nil
+    -- A fight, a cast that worked after all, or the option off: hands off.
+    local function Again() ns.char.fishing = false; WORN = { [16] = 100, [17] = 200 }; ns.TrackGear(); Pole(); equips = {} end
+    Again(); Error(MISS); IN_COMBAT = true; Settle(); check(#equips == 0, "miss: never in a fight"); IN_COMBAT = false
+    Again(); Error(MISS); channel = "Fishing"; Settle(); check(#equips == 0, "miss: not when you're fishing again already"); channel = nil
+    Again(); ns.db.missBack = false; Error(MISS); Settle(); check(#equips == 0, "miss: not with the option off"); ns.db.missBack = nil
+    -- No pole put on: nothing to do, nothing said.
+    WORN = { [16] = 100, [17] = 200 }; ns.TrackGear(); local said = #PRINTED
+    Error(MISS); Settle(); check(#equips == 0 and #PRINTED == said, "miss: with your weapons on, nothing happens")
+    WORN = {}
+    GetInventoryItemID, C_Item.EquipItemByName, C_Item.GetItemInfoInstant, UnitChannelInfo, UnitCastingInfo, GetTime = unpack(saved, 1, 6)
+    ns.char.gear, ns.char.fishing = nil, false
+end
+
+-- 0.18.0: Set button: press the button you want a macro on.
+do
+    Settle()
+    IN_COMBAT = false
+    local saved = { InputUtil, C_GamepadUI, C_GamePad, GetBindingKey, GetActionInfo, GetActionText }
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    ACTIONS = { [201] = { kind = "macro", text = "Potion" }, [210] = { kind = "spell", id = 5 } }
+    GetActionInfo = function(slot) local a = ACTIONS[slot]; if a then return a.kind, a.id end end
+    GetActionText = function(slot) local a = ACTIONS[slot]; return a and a.text end
+    local placed = 0
+    PlaceAction = function(slot) placed = placed + 1; if PICKED then ACTIONS[slot] = { kind = "macro", text = PICKED } end end
+    ClearCursor = function() PICKED = nil end
+    PickupMacro = function(name) PICKED = name end
+    C_GamepadUI = { IsValidGamepadActionStorageSlotIndex = function(slot) return slot >= 201 and slot <= 400 end,
+        GetFirstGamepadActionStorageSlotIndex = function() return 201 end,
+        GetFirstGamepadActionBarStorageSlotIndexForActiveStance = function() return 301 end }
+    local savedPickup = PickupAction
+    PickupAction = function(slot) ACTIONS[slot] = nil end
+    -- Forever's bars: 28 slots a page (the round buttons alone are the game's).
+    local function Bar(first)
+        local bar = { actionButtons = {} }
+        for i = 1, 8 do
+            local id = first and first + i - 1 or i <= 4 and 200 + i or 0
+            bar.actionButtons[i] = { GetID = function() return id end }
+        end
+        return bar
+    end
+    local unit = { actionBars = { topBar = Bar(), leftBar = Bar(205), rightBar = Bar(213), bottomBar = Bar(221), stanceBar = Bar(301) } }
+    local thePage, stanceOver = 1, nil
+    unit.GetCurrentPage = function() return thePage end
+    unit.actionBars.stanceBar.IsBarActivelyOverridingActionBar = function(_, bar) return bar == stanceOver end
+    GamepadMainActionBarFrame = { PageUnit = unit }
+    local BUTTONS = { "PADLTRIGGER", "PADRTRIGGER" }
+    local held = {}
+    C_GamePad = { GetDeviceMappedState = function() return { buttons = { held.LT or false, held.RT or false } } end,
+        ButtonIndexToBinding = function(i) return BUTTONS[i + 1] end }
+    GetBindingKey = function() end
+
+    local S, w = ns.SetButton, GamepadMacrosWindow
+    for _, m in ipairs(ns.List()) do if (m.name == "Hello" or m.name == "Potion") and not Has(m.name) then ns.AddOne(m, true) end end
+    if not w:IsShown() then ns.ToggleWindow() end
+    Settle(); ns.RefreshWindow()
+    local function Row(name) for _, f in ipairs(Frames()) do if rawget(f, "macro") and f.macro.name == name and f.__shown then return f end end end
+    check(Row("Potion").status.__text:find("On D%-pad left"), "set: the list says which button a macro is on: " .. Row("Potion").status.__text)
+    local row = Row("Hello")
+    check(row.add.label.__text == "Set button", "set: with a controller the row offers Set button")
+    row.add.__scripts.OnClick(row.add)
+    check(S.Shown() and w:IsShown(), "set: it opens the page")
+    local press = S.page.catcher.__scripts.OnGamePadButtonDown
+    local answer = function() return S.page.answer.__text or "" end
+    check(press(nil, "PADLTRIGGER") == true and press(nil, "PADLSHOULDER") == true and placed == 0, "set: triggers and shoulders pass through")
+    check(press(nil, "PAD2") == true and placed == 0, "set: B alone is let through, to cancel")
+    check(press(nil, "PAD3") == false and placed == 0 and answer():find("the game's own", 1, true), "set: X alone is the game's, and it says so")
+    held.LT = true
+    check(press(nil, "PADDUP") == false and placed == 1 and ACTIONS[206] and ACTIONS[206].text == "Hello", "set: LT and D-pad up puts it there")
+    check(PRINTED[#PRINTED]:find("Hello is on LT + D-pad up now.", 1, true), "set: and says so: " .. PRINTED[#PRINTED])
+    press(nil, "PAD1")
+    check(placed == 1 and S.Shown(), "set: a press while it says so does nothing")
+    Settle()
+    check(not S.Shown() and w:IsShown(), "set: then it goes back to the list")
+    ns.RefreshWindow()
+    check(Row("Hello").status.__text:find("On LT + D-pad up", 1, true) and not Row("Hello").add.__shown, "set: which names the button")
+
+    -- A taken button: named, and only on the second press.
+    S.Open("Hello"); held.LT, held.RT = true, true
+    local spare = ACTIONS[228]; ACTIONS[228] = { kind = "macro", text = "Potion" }
+    press(nil, "PAD1")
+    check(placed == 1 and answer():find("has Potion", 1, true) and answer():find("Press it again", 1, true), "set: a taken button asks first")
+    press(nil, "PADDLEFT")
+    check(placed == 2 and ACTIONS[221].text == "Hello" and ACTIONS[228].text == "Potion", "set: another button instead leaves it alone")
+    check(not ACTIONS[206] and PRINTED[#PRINTED]:find("Cleared its old place: LT + D-pad up.", 1, true), "set: the old button is cleared, and it says so: " .. PRINTED[#PRINTED])
+    check(ACTIONS[210] and ACTIONS[201].text == "Potion", "set: nothing else is touched")
+    ACTIONS[240] = { kind = "macro", text = "Hello" }; ACTIONS[301] = { kind = "macro", text = "Hello" }; ACTIONS[5] = { kind = "macro", text = "Hello" }
+    Settle(); S.Open("Hello")
+    press(nil, "PAD1"); press(nil, "PAD4"); Settle(); S.Open("Hello"); press(nil, "PAD1")
+    check(ACTIONS[228].text == "Potion", "set: asking starts again after another button")
+    check(not ACTIONS[240] and ACTIONS[301] and ACTIONS[5], "set: another page is cleared too; a stance's bar and the keyboard bars aren't")
+    press(nil, "PAD1")
+    check(ACTIONS[228].text == "Hello" and PRINTED[#PRINTED]:find("in place of Potion", 1, true), "set: the second press replaces it, and says what it was")
+    Settle(); S.Open("Hello"); local n = placed; press(nil, "PAD1")
+    check(placed == n and answer():find("already on", 1, true), "set: where it is already, nothing changes")
+
+    -- A stance's own bar in the place of another.
+    held.RT = nil; stanceOver = unit.actionBars.leftBar
+    press(nil, "PAD2")
+    check(ACTIONS[307] and ACTIONS[307].text == "Hello" and not ACTIONS[211], "set: LT and B in a stance goes on the stance's bar")
+    check(not ACTIONS[301] and ACTIONS[228], "set: and clears only that stance's bar")
+    Settle(); stanceOver = nil; held.LT = nil
+
+    -- B, the window closing and a fight all let go of the controller.
+    S.Open("Hello")
+    check(w.padBack() == true and not S.Shown() and w:IsShown() and w.padBack() == false, "set: B cancels to the list, then B closes the window")
+    S.Open("Hello"); check(w.padHints().close == "Cancel", "set: the hint line says B cancels")
+    S.page.catcher.__scripts.OnEvent(S.page.catcher)
+    check(not S.Shown(), "set: a fight closes the page")
+    IN_COMBAT = true; S.Open("Hello")
+    check(not S.Shown() and PRINTED[#PRINTED]:find("in a fight", 1, true), "set: not in a fight, and it says so")
+    IN_COMBAT = false; thePage = 4; S.Open("Hello")
+    check(not S.Shown(), "set: not while the bars are for something else")
+    thePage = 2; S.Open("Hello"); check(S.page.how.__text:find("page 2", 1, true), "set: another page of the bars is named")
+    thePage = 1
+    -- First free: the first empty one, never one that is taken.
+    check(press(nil, "PAD1") == false, "set: A alone is First free button")
+    check(ACTIONS[202] and ACTIONS[202].text == "Hello", "set: First free button takes the first empty one")
+    Settle()
+    -- The game refusing: said, not claimed.
+    S.Open("Hello"); PlaceAction = function() end; held.LT = true; press(nil, "PADDDOWN")
+    check(answer():find("didn't let it", 1, true) and S.Shown(), "set: if the game refuses, it says so")
+    S.Close(); held.LT = nil
+
+    InputUtil = nil; ns.RefreshWindow()
+    check(not S.Ready() and not (Row("Hello") and Row("Hello").add.label.__text == "Set button" and Row("Hello").add.__shown), "set: with mouse and keyboard it's To bar as before")
+    InputUtil, C_GamepadUI, C_GamePad, GetBindingKey, GetActionInfo, GetActionText = unpack(saved, 1, 6)
+    GamepadMainActionBarFrame, ACTIONS, PickupAction = nil, {}, savedPickup
+    if w:IsShown() then w:Hide() end
 end
 
 -- 0.11.2: a burst of changes brings the macros up to date once, reading

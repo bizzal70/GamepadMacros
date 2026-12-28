@@ -1,5 +1,15 @@
 # GamepadMacros
 
+## 0.18.0
+
+- **Set button: put a macro on the button you press.** With a controller, choose a macro, choose **Set button**, and press the button you want it on: a D-pad direction, or any of the eight while you hold the left trigger, the right, or both. No dragging, and nothing is cast while you choose.
+- **Choosing a new button clears the old one,** so a macro is in one place. A stance's own bar is kept separate.
+- **It never replaces something without asking.** If the button has something, it says what, and you press it again to replace it or press another. "First free button" picks one for you.
+- **The list says which button a macro is on,** with your controller's own pictures, not just "On your bars".
+- **Fish: no water there? Your weapons go back on by themselves.** Fish puts your pole on first, so a cast that missed the water used to leave you holding it. Never in a fight. Options can turn it off.
+- **The window leaves your buttons alone after a fight** until you've let go of them for a moment.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.17.0
 
 - **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.

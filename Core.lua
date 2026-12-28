@@ -430,6 +430,7 @@ SlashCmdList.GAMEPADMACROS = function(msg)
         ns.Print(("version %s; macros used: %s General, %s character; controller used this session: %s.")
             :format(tostring(version), okCount and tostring(account) or "?", okCount and tostring(perCharacter) or "?",
                 tostring(ns.controllerUsed or false)))
+        if ns.char and ns.char.fishError then ns.Print("Last time Fishing failed, the game said: " .. ns.char.fishError) end
         -- What the game reports for each macro that follows the bags.
         ns.UpdateItemMacros()
         local food, drink = ns.FoodAndDrink()
