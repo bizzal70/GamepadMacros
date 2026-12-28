@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.17.0
+
+- **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.16.0
 
 - **Fewer buttons: Fish now does Done Fishing's job too.** With your pole on, Fish puts your weapons (and shield) back when you're in a fight or have an enemy targeted, and fishes the rest of the time. Done Fishing can come off your bars.

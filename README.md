@@ -57,6 +57,8 @@ These macros were part of MacroKit 0.6; they moved here in their own addon. Ones
 
 ## Controller
 
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+
 With a game controller, the **B** button closes the Gamepad macros window, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
 
 On a small screen (a handheld such as the Steam Deck or Legion Go) the list gets shorter and scrolls, rather than the text getting smaller.
