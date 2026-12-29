@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.19.0
+
+- **New: How to use.** One short page with pictures: adding macros, putting them on a button, a good one to start with, and fishing. New players see it once, the first time they open the window. Everyone can open it with **How to use** at the top of the window, or `/gpm how`.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.18.1
 
 - **Your controller's own button names everywhere.** The Fish macro's explanation still said X. A PlayStation controller now shows Cross, Circle, Square and Triangle there, and a Nintendo one its own letters.

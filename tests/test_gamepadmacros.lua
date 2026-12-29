@@ -341,6 +341,27 @@ check(status == "needs" and missing == "gear sets in this game", "without gear s
 SlashCmdList.GAMEPADMACROS("add")
 check(not Has("Save Gear"), "and is not added")
 
+-- "How to use": first, once, for a new player (HowTo.lua).
+do
+    check(ns.db.howToDue == true, "how to use: due for a new install")
+    SlashCmdList.GAMEPADMACROS("")
+    local page = ns.howToPage
+    check(page and page:IsShown() and not ns.WindowShown() and not ns.db.howToDue, "how to use: first, before the window")
+    local steps = ns.HOWTO.steps()
+    check(#steps == 5 and page.steps[1].head:GetText() == steps[1].head, "how to use: five steps")
+    for _, step in ipairs(steps) do check(not (step.head .. step.text):find("{", 1, true), "how to use: no unfilled button name: " .. step.head) end
+    local function Close() page.__scripts.OnHide(page) end      -- the game says so when a window closes
+    page.done.__scripts.OnClick(page.done)
+    Close()
+    check(not page:IsShown() and ns.WindowShown(), "how to use: Got it opens the window")
+    GamepadMacrosWindow.how.__scripts.OnClick(GamepadMacrosWindow.how)
+    check(page:IsShown() and not ns.WindowShown(), "how to use: its button brings it back")
+    page:Hide()
+    Close()
+    check(ns.WindowShown(), "how to use: closed with B, the window comes back")
+    ns.ToggleWindow()
+end
+
 -- The window.
 SlashCmdList.GAMEPADMACROS("")
 check(GamepadMacrosWindow:IsShown(), "/gpm opens the window")

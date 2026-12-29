@@ -309,6 +309,9 @@ local function CreateWindow()
         if options:IsShown() then options:Hide() else options:Show() end
     end, nil, 84, 30)
     optionsButton:SetPoint("RIGHT", window.close, "LEFT", -8, 0)
+    local how = L.Button(window.head, "How to use", function() ns.ShowHowTo(window) end, nil, 104, 30)
+    how:SetPoint("RIGHT", optionsButton, "LEFT", -8, 0)
+    window.how = how
 
     list = L.List(window.body, {
         rowHeight = RowHeight,
@@ -407,7 +410,7 @@ function ns.ToggleWindow()
     if not window then CreateWindow() end
     if window:IsShown() then
         window:Hide()
-    else
+    elseif not ns.HowToFirst(window) then
         Refresh()
         window:Show()
         if C_Timer and C_Timer.After then
@@ -415,6 +418,34 @@ function ns.ToggleWindow()
         end
     end
 end
+
+-- The steps "How to use" shows (HowTo.lua).
+ns.HOWTO = {
+    title = "How to use GamepadMacros",
+    back = "To see this again: How to use, at the top of GamepadMacros' window.",
+    toggle = "ToggleWindow",
+    shown = function() return ns.WindowShown() end,
+    steps = function()
+        local steps = {}
+        local function Step(icon, head, text)
+            steps[#steps + 1] = { icon = "Interface\\Icons\\" .. icon, head = head, text = text }
+        end
+        Step("INV_Misc_Note_06", "Add the macros you want", "Press Add next to one, or "
+            .. (ns.PadHints.PadUI() and ns.PadHints.Fill("{Y} Add all", 18) or "Add all") .. " for all of them. Your own macros are never changed.")
+        if ns.SetButton.Ready() then
+            Step("INV_Misc_Gear_01", "Put one on a button", "Press Set button next to it, then press the button you want it on.")
+        else
+            Step("INV_Misc_Gear_01", "Put one on your bars", "Press To bar next to it. It goes on your first empty button.")
+        end
+        Step("Spell_Holy_Heal", "A good first one: Recover",
+            "In a fight it drinks a potion. Out of one, you eat and drink.")
+        Step("INV_Misc_Bag_08", "They keep up with your bags",
+            "Potion, Bandage, Quest Item and the like always use the best you have. You never set them again.")
+        Step("Trade_Fishing", "Going fishing?",
+            "Fish puts on your pole and casts. Done Fishing puts your weapons back.")
+        return steps
+    end,
+}
 
 function ns.WindowShown()
     return window ~= nil and window:IsShown()

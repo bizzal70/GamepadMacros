@@ -33,6 +33,8 @@ The macros that use something from your bags (Quest Item, Bandage, Eat & Drink, 
 
 ## Using it
 
+New here? **How to use**, at the top of the window (or `/gpm how`), is one short page with the few things to know. It shows by itself the first time a new player opens the window.
+
 Type `/gpm` (or `/gamepadmacros`), or use the minimap button, which shows once you use a controller (press a button or move a stick), so it stays out of the way when you play with mouse and keyboard.
 
 The window lists the macros under headings (Healing and help, From your bags, Travel and fishing, Gear and group, Say and show), with counts along the top and the macro you choose shown in full beside the list: what it does, its text as it is now, and its buttons. Nothing has to be hovered, so it works the same on a controller.

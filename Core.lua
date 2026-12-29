@@ -408,6 +408,8 @@ SlashCmdList.GAMEPADMACROS = function(msg)
     local command = (msg or ""):lower():match("^%s*(%S*)")
     if command == "" or command == "window" then
         ns.ToggleWindow()
+    elseif command == "how" or command == "howto" then
+        ns.ShowHowTo(ns.WindowShown() and GamepadMacrosWindow or nil)
     elseif command == "add" then
         ns.AddAll()
     elseif command == "remove" then
@@ -524,7 +526,7 @@ end
 frame:SetScript("OnEvent", function(self, event, arg)
     if event == "ADDON_LOADED" then
         if arg ~= addonName then return end
-        GamepadMacrosDB = GamepadMacrosDB or {}
+        if GamepadMacrosDB == nil then GamepadMacrosDB = { howToDue = true } end    -- "How to use", once (HowTo.lua)
         for key, value in pairs(accountDefaults) do
             if GamepadMacrosDB[key] == nil then GamepadMacrosDB[key] = type(value) == "table" and {} or value end
         end
