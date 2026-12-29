@@ -200,6 +200,6 @@ function ns.DimCommand()
     if not ns.db then return end
     ns.db.dimIdle = not On()
     ns.RefreshDim()
-    ns.Print(On() and "Bag macros with nothing to use in your bags (food, potions, bandage, healthstone, quest item) are greyed out."
-        or "Bag macros with nothing to use are no longer greyed out.")
+    ns.Print(On() and "Bag macros with nothing to use in your bags (food, potions, bandage, healthstone, quest item) are grayed out."
+        or "Bag macros with nothing to use are no longer grayed out.")
 end

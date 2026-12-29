@@ -1,5 +1,10 @@
 # GamepadMacros
 
+## 0.18.1
+
+- **Your controller's own button names everywhere.** The Fish macro's explanation still said X. A PlayStation controller now shows Cross, Circle, Square and Triangle there, and a Nintendo one its own letters.
+- Also with the game's controller menus turned off: the names then follow the controller you hold.
+
 ## 0.18.0
 
 - **Set button: put a macro on the button you press.** With a controller, choose a macro, choose **Set button**, and press the button you want it on: a D-pad direction, or any of the eight while you hold the left trigger, the right, or both. No dragging, and nothing is cast while you choose.
@@ -30,7 +35,7 @@
 
 ## 0.15.0
 
-- **New macro: Done Fishing.** One press takes the fishing pole off and puts back what you held before it: your weapon, and your shield or off hand. A hat, gloves or boots you changed while fishing go back too. There is nothing to save first: GamepadMacros notes your weapons before the pole goes on, for each character. It is grey on your bar when there is nothing to put back. Add it in the window (/gpm), under Travel and fishing.
+- **New macro: Done Fishing.** One press takes the fishing pole off and puts back what you held before it: your weapon, and your shield or off hand. A hat, gloves or boots you changed while fishing go back too. There is nothing to save first: GamepadMacros notes your weapons before the pole goes on, for each character. It is gray on your bar when there is nothing to put back. Add it in the window (/gpm), under Travel and fishing.
 
 ## 0.14.3
 
@@ -46,7 +51,7 @@
 
 ## 0.14.1
 
-- Chat lines now start with the suite's gold-brown name colour, the same as the rest of Bizzal's Forever addons. (it was blue).
+- Chat lines now start with the suite's gold-brown name color, the same as the rest of Bizzal's Forever addons. (it was blue).
 - With a controller, B closes the loot window again while one of GamepadMacros's windows is open (it used to close GamepadMacros's window and leave the loot up).
 - With the D-pad, the cursor no longer gets stuck on the Options page: Up from its top row reaches the title bar (Options, close), and Down from the title bar goes into it.
 - **The addon list's description names the Legion Go too:** for a controller on a PC or a handheld like the Legion Go or Steam Deck (README too).
@@ -55,15 +60,15 @@
 
 ## 0.14.0
 
-- **New switch in Options:** "Grey out bag macros with nothing to use" (was only `/gpm dim`). It takes effect as soon as you tick it.
-- **Clearer words:** the grey-out covers every bag macro with nothing for it in your bags (food, potions, bandage, healthstone, quest item), and now says so.
-- **Greyed-out buttons on the controller layout:** turning your controller on or off now finds its round buttons again, without a reload.
-- **Smoother on a handheld:** greying out now reads your macros once each time they change instead of on every button redraw, and no longer searches every frame at each loading screen.
-- **With MacroKit too:** each addon only lights up the buttons it greyed, so one no longer undoes the other's grey.
+- **New switch in Options:** "Gray out bag macros with nothing to use" (was only `/gpm dim`). It takes effect as soon as you tick it.
+- **Clearer words:** the gray-out covers every bag macro with nothing for it in your bags (food, potions, bandage, healthstone, quest item), and now says so.
+- **Grayed-out buttons on the controller layout:** turning your controller on or off now finds its round buttons again, without a reload.
+- **Smoother on a handheld:** graying out now reads your macros once each time they change instead of on every button redraw, and no longer searches every frame at each loading screen.
+- **With MacroKit too:** each addon only lights up the buttons it grayed, so one no longer undoes the other's gray.
 
 ## 0.13.0
 
-- **Buttons with nothing to use are greyed out.** Eat & Drink, Potion and Quest Item go grey and faded while your bags have nothing for them, and light up again as soon as they do. Works on the standard bars and the controller layout's buttons. `/gpm dim` turns it off or on.
+- **Buttons with nothing to use are grayed out.** Eat & Drink, Potion and Quest Item go gray and faded while your bags have nothing for them, and light up again as soon as they do. Works on the standard bars and the controller layout's buttons. `/gpm dim` turns it off or on.
 
 ## 0.12.3
 
@@ -108,13 +113,13 @@
 ## 0.11.0
 
 - **A new window.** The macros in one scrolling list under headings (Healing and help, From your bags, Travel and fishing, Gear and group, Say and show), with the one you choose shown in full beside it: what it does, its text as it is now, and its buttons. Nothing has to be hovered, so it works the same on a controller. Counts along the top show what is ready and how full your General macro slots are. On a small screen the list gets shorter and scrolls instead of the text shrinking.
-- **New macros:** Mount (gets on your mount, a favourite first, or off it; mounts come at level 40), Mana Potion, Healthstone (any kind, by name), Fish (puts your fishing pole on first if it's in your bags), Mark Target (skull on your target, press again to clear) and Ready Check.
+- **New macros:** Mount (gets on your mount, a favorite first, or off it; mounts come at level 40), Mana Potion, Healthstone (any kind, by name), Fish (puts your fishing pole on first if it's in your bags), Mark Target (skull on your target, press again to clear) and Ready Check.
 - **Remove one macro** from its details (press twice).
 - **Options page** for the minimap button.
 
 ## 0.10.1
 
-- **The controller's Y:** a greyed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
+- **The controller's Y:** a grayed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
 
 ## 0.10.0
 
@@ -223,7 +228,7 @@ Eat & Drink, rebuilt around two simple steps:
 
 ## 0.2.7
 
-- Eat & Drink turns into your drink as soon as you finish the short cast of eating, even when GamepadMacros cannot recognise Forever's eating buff (before, it could stay on the food, and a second press only said a more powerful spell was already active). It turns back into the food 30 seconds later or when you get up.
+- Eat & Drink turns into your drink as soon as you finish the short cast of eating, even when GamepadMacros cannot recognize Forever's eating buff (before, it could stay on the food, and a second press only said a more powerful spell was already active). It turns back into the food 30 seconds later or when you get up.
 - `/gpm debug` also lists your food, your drink, whether you count as eating or drinking, and your buffs.
 
 ## 0.2.6
@@ -241,16 +246,16 @@ Eat & Drink, rebuilt around two simple steps:
 
 ## 0.2.3
 
-- Fixed: the macros that follow your bags (Eat & Drink, Bandage, Potion, Quest Item) could stop updating for good. GamepadMacros only updates macros it made, and the game only saves that record when it closes normally, so after a crash it forgot them. It now also recognises its own macros by their text, so they update again, while a macro you wrote yourself is still never touched.
+- Fixed: the macros that follow your bags (Eat & Drink, Bandage, Potion, Quest Item) could stop updating for good. GamepadMacros only updates macros it made, and the game only saves that record when it closes normally, so after a crash it forgot them. It now also recognizes its own macros by their text, so they update again, while a macro you wrote yourself is still never touched.
 - Hovering over a macro in the window now shows the macro as it really is in your macro list.
 
 ## 0.2.2
 
-- Eat & Drink now takes two presses: the first eats your best food, the second drinks your best drink while you keep eating. In Forever, eating starts with a short cast, and drinking in the same press cancelled it, so you only drank. After 30 seconds it starts with the food again.
+- Eat & Drink now takes two presses: the first eats your best food, the second drinks your best drink while you keep eating. In Forever, eating starts with a short cast, and drinking in the same press canceled it, so you only drank. After 30 seconds it starts with the food again.
 
 ## 0.2.1
 
-- Fixed: Eat & Drink could miss your food and only drink. Food is now recognised by the game's Food & Drink item category, not only by a use called "Food", and food the game has not finished loading when you log in is picked up as soon as it arrives.
+- Fixed: Eat & Drink could miss your food and only drink. Food is now recognized by the game's Food & Drink item category, not only by a use called "Food", and food the game has not finished loading when you log in is picked up as soon as it arrives.
 
 ## 0.2.0
 

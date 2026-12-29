@@ -999,7 +999,7 @@ function ns.List()
         Body = ns.HealthstoneBody, body = ns.HealthstoneBody() }
     list[#list + 1] = { name = "Mount", group = "travel", general = true, icon = "Ability_Mount_RidingHorse",
         desc = "Gets on your mount, or off it",
-        how = "Calls your mount (a favourite first, else the one you have), and gets you off it on the next press. A druid or shaman leaves travel form first. Mounts come at level 40 in Forever; until then it says so. GamepadMacros keeps it on your mount as you get new ones (outside combat).",
+        how = "Calls your mount (a favorite first, else the one you have), and gets you off it on the next press. A druid or shaman leaves travel form first. Mounts come at level 40 in Forever; until then it says so. GamepadMacros keeps it on your mount as you get new ones (outside combat).",
         Body = ns.MountBody, body = ns.MountBody() }
     list[#list + 1] = { name = "Hearth", group = "travel", general = true, icon = "INV_Misc_Rune_01",
         desc = "Uses your Hearthstone",
@@ -1007,7 +1007,7 @@ function ns.List()
         body = ("#showtooltip item:%d\n/use item:%d"):format(HEARTHSTONE, HEARTHSTONE) }
     list[#list + 1] = { name = "Fish", group = "travel", general = true, icon = "Trade_Fishing",
         desc = "Puts on your fishing pole if needed, then fishes",
-        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first. When the bobber splashes, press interact (X) to reel in. No water there? Your weapons go back on by themselves. Time to fight? In a fight, or with an enemy targeted, the same button puts your weapons back, so you don't need Done Fishing on a bar.",
+        how = "Casts Fishing. If your fishing pole is in your bags and you are not holding one, it puts it on first. When the bobber splashes, press interact ({X} on a controller) to reel in. No water there? Your weapons go back on by themselves. Time to fight? In a fight, or with an enemy targeted, the same button puts your weapons back, so you don't need Done Fishing on a bar.",
         spells = { "Fishing" }, Body = ns.FishBody, body = ns.FishBody() }
     list[#list + 1] = { name = "Done Fishing", group = "travel", general = true, icon = "INV_Sword_04",
         desc = "Puts your weapons back on after fishing",

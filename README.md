@@ -17,7 +17,7 @@ Ready-made macros for playing World of Warcraft: Forever (client 1.60.x) with a 
 | Recover | Potion in a fight, Eat & Drink out of one: one button in place of those two |
 | Mana Potion | Drinks your best mana potion (classes with mana) |
 | Healthstone | Uses the Healthstone in your bags, whichever kind |
-| Mount | Gets on your mount (a favourite first), or off it on the next press; leaves travel form first. Mounts come at level 40 |
+| Mount | Gets on your mount (a favorite first), or off it on the next press; leaves travel form first. Mounts come at level 40 |
 | Hearth | Uses your Hearthstone |
 | Fish | Puts on your fishing pole if it is in your bags, then casts Fishing. In a fight, or with an enemy targeted, it puts your weapons back instead, so Done Fishing can come off your bars. If the cast misses the water, your weapons go back on by themselves (Options can turn that off) |
 | Done Fishing | Takes the pole off and puts back the weapon and off hand you held before it (and a hat, gloves or boots you changed while fishing). Nothing to save first |
@@ -49,7 +49,7 @@ Nothing is added until you ask. A macro you made yourself with the same name is 
 | `/gpm` | Open the window |
 | `/gpm add` | Add every macro you are missing |
 | `/gpm remove` | Delete the macros GamepadMacros added (your own stay) |
-| `/gpm dim` | Grey out bag macros with nothing to use in your bags (food, potions, bandage, healthstone, quest item), on or off. Also in the window's **Options** |
+| `/gpm dim` | Gray out bag macros with nothing to use in your bags (food, potions, bandage, healthstone, quest item), on or off. Also in the window's **Options** |
 | `/gpm button` | Minimap button on or off |
 | `/gpm debug` | Version and what the bag macros use, for a bug report ([issues](https://github.com/bizzal70/GamepadMacros/issues)) |
 
@@ -59,7 +59,7 @@ These macros were part of MacroKit 0.6; they moved here in their own addon. Ones
 
 ## Controller
 
-With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo). This page uses the Xbox names: on a PlayStation controller A is Cross, B is Circle, X is Square and Y is Triangle, and on a Nintendo one A and B, and X and Y, are the other way around.
 
 With a game controller, the **B** button closes the Gamepad macros window, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
 
@@ -107,6 +107,6 @@ Install it from [CurseForge](https://www.curseforge.com/wow/addons/gamepadmacros
 
 Before each release: raise `## Version:` in `GamepadMacros.toc` and add the version to `CHANGELOG.md`.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.

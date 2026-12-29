@@ -281,7 +281,7 @@ ns.db.generalMade["Eat & Drink"] = nil
 MACROS[GetMacroIndexByName("Eat & Drink")].body = "#showtooltip\n/castsequence reset=30 item:2287, item:159"   -- from 0.2.2
 Fire("BAG_UPDATE_DELAYED"); Settle()
 check(ns.db.generalMade["Eat & Drink"] and Body("Eat & Drink") == "#showtooltip item:2287\n/use item:2287",
-    "a macro in GamepadMacros' own shape is recognised again after its record was lost, and updated")
+    "a macro in GamepadMacros' own shape is recognized again after its record was lost, and updated")
 ns.db.generalMade["Eat & Drink"] = nil
 MACROS[GetMacroIndexByName("Eat & Drink")].body = "#showtooltip item:159\r\n/use item:159\n"   -- as the game may hand it back
 Fire("BAG_UPDATE_DELAYED"); Settle()
@@ -374,9 +374,9 @@ check(parts.details.name.__text == "Save Gear", "and leaving it goes back to the
 parts.options:Show()
 ns.RefreshWindow()
 local dimTick = parts.ticks.dim
-check(dimTick.tick.__shown == true, "Options' grey-out tick starts on")
+check(dimTick.tick.__shown == true, "Options' gray-out tick starts on")
 dimTick.__scripts.OnClick(dimTick)
-check(ns.db.dimIdle == false and dimTick.tick.__shown == false, "unticking it turns the grey-out off at once")
+check(ns.db.dimIdle == false and dimTick.tick.__shown == false, "unticking it turns the gray-out off at once")
 dimTick.__scripts.OnClick(dimTick)
 check(ns.db.dimIdle == true and dimTick.tick.__shown == true, "and on again")
 parts.options:Hide()
@@ -674,7 +674,7 @@ do
             return "Swift Gray Wolf", 2, 2, false, true, 0, true, false, 0, false, true
         end,
     }
-    check(ns.MountBody():find("/cast Swift Gray Wolf", 1, true), "with a collection, Mount calls a favourite first")
+    check(ns.MountBody():find("/cast Swift Gray Wolf", 1, true), "with a collection, Mount calls a favorite first")
     C_MountJournal = nil
     GetInventoryItemID = function() return nil end
     Learn("Fishing")
@@ -710,7 +710,7 @@ do
     Change({ [16] = 6256 })
     check(Now():find("no weapons noted yet", 1, true), "a pole already on at first use: it says so")
     Change({ [16] = 100, [17] = 200, [1] = 300 })
-    check(Now():find("^/run print%(\"GamepadMacros: no "), "not fishing: nothing to put back, and the button greys")
+    check(Now():find("^/run print%(\"GamepadMacros: no "), "not fishing: nothing to put back, and the button grays")
     Change({ [16] = 6256, [1] = 300 })
     check(Now() == "#showtooltip item:100\n/stopcasting\n/equipslot 16 item:100\n/equipslot 17 item:200",
         "with the pole on: the weapon and shield held before it: " .. Now())
@@ -763,7 +763,7 @@ do
     P, E = none, "#showtooltip item:4540\n/use item:4540"
     check(ns.RecoverBody():find("^#showtooltip item:4540\n/use %[nocombat%] item:4540\n/run ") and ns.RecoverBody():find("no healing potion", 1, true), "with no potion it eats outside a fight, and says so in one")
     E = none
-    check(ns.RecoverBody():find("^/run print"), "with neither it says so (and greys)")
+    check(ns.RecoverBody():find("^/run print"), "with neither it says so (and grays)")
     for _, m in ipairs(ns.List()) do if m.name == "Recover" then check(m.general and m.Body == ns.RecoverBody, "Recover is offered and kept up to date") end end
     ns.PotionBody, ns.EatDrinkBody = potion, eat
 end

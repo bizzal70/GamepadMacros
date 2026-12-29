@@ -102,7 +102,7 @@ local function ShowDetails(macro)
     local inCombat = InCombatLockdown()
     local onBars = ns.MacrosOnBars and ns.MacrosOnBars() or {}
     local where, missing = Where(macro, onBars)
-    local info = { icon = Icon(macro), name = macro.name, how = macro.how or macro.desc, body = BodyOf(macro) }
+    local info = { icon = Icon(macro), name = macro.name, how = ns.PadHints.Fill(macro.how or macro.desc or "", 18), body = BodyOf(macro) }
     local scope = macro.general and "Shared by all your characters (a General macro)." or "This character's own macro."
     if where == "ready" then
         info.status = L.Paint(L.GOLD, "Ready to add")
@@ -371,8 +371,8 @@ local function CreateWindow()
     ticks.button:SetPoint("RIGHT", options, "RIGHT", -18, 0)
     -- Was only /gpm dim before 0.14.0. Applies at once: DimCommand
     -- greys or lights up the buttons straight away.
-    ticks.dim = L.Tick(options, "Grey out bag macros with nothing to use",
-        "Eat & Drink, Potion, Bandage, Healthstone or Quest Item goes grey while your bags have nothing for it.",
+    ticks.dim = L.Tick(options, "Gray out bag macros with nothing to use",
+        "Eat & Drink, Potion, Bandage, Healthstone or Quest Item goes gray while your bags have nothing for it.",
         function()
             if ns.DimCommand then ns.DimCommand() end
             ns.RefreshWindow()
