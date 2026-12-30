@@ -332,6 +332,15 @@ local function CreateWindow()
     details = L.Details(window.body)
     details.window = window   -- for its Read all page
 
+    -- The controller's cursor starts on the chosen macro, else the first.
+    window.padFirst = function()
+        for _, row in ipairs(ns.rows or {}) do
+            if row:IsShown() and row.macro and row.macro.name == chosen then return row end
+        end
+        local first = ns.rows and ns.rows[1]
+        return first and first:IsShown() and first or addAllButton
+    end
+
     -- The controller's cursor arriving on a row (or its button) chooses it.
     local follow = window.SmartNavigationOnSelect
     window.SmartNavigationOnSelect = function(self, button)

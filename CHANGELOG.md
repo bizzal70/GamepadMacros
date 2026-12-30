@@ -1,5 +1,11 @@
 # GamepadMacros
 
+## 0.19.1
+
+- **With a controller, the cursor starts on your macros,** on the one you looked at last, not on Options.
+- **Fixed: the cursor could hang in empty space** after you closed a page. It now goes back to the button that opened it.
+- **Easier to find in the game's addon list:** it now sits under one heading with the other addons, Bizzal's Forever Toolkit.
+
 ## 0.19.0
 
 - **New: How to use.** One short page with pictures: adding macros, putting them on a button, a good one to start with, and fishing. New players see it once, the first time they open the window. Everyone can open it with **How to use** at the top of the window, or `/gpm how`.

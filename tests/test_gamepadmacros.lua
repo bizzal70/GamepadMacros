@@ -962,3 +962,15 @@ do
     check(lists == 1, "and that update makes the macro list once: " .. lists)
     ns.List = original
 end
+
+-- Where the controller's cursor starts, at every opening.
+do
+    local w = GamepadMacrosWindow
+    if w:IsShown() then ns.ToggleWindow() end
+    for turn = 1, 3 do
+        ns.ToggleWindow()
+        local first = w.padFirst()
+        check(w:IsShown() and first and first.macro and first:IsShown(), "cursor: opening " .. turn .. " starts on a macro")
+        ns.ToggleWindow()
+    end
+end
