@@ -476,7 +476,31 @@ function L.List(parent, options)
         if row.top - 30 < self.at then self:ScrollTo(row.top - 30)
         elseif row.top + height + 10 > self.at + view then self:ScrollTo(row.top + height + 10 - view) end
     end
-    local function Wheel(_, delta) list:ScrollTo(list.at - Num(delta, 0) * 80) end
+    -- The list was scrolled away from under the controller's cursor (with the
+    -- wheel or the bar; for the right stick the game does this itself): the
+    -- game's arrow would stay with its row, outside the window. The cursor
+    -- goes to the nearest row still in sight. Returns whether it moved.
+    function list:Keep()
+        local cursor = ns.DPad and ns.DPad.Current and ns.DPad.Current()
+        local on = cursor and (cursor.lookRow or cursor)
+        local view = View()
+        if not on or on.padList ~= self or not on.top or view <= 0 then return false end
+        local middle = on.top + (on.height or 40) / 2
+        if middle >= self.at and middle <= self.at + view then return false end
+        local to
+        for _, row in ipairs(self.rows) do
+            -- Wholly in sight, with the room Reveal wants, so it stays put.
+            if row:IsShown() and not row.padSkip and math.max(0, row.top - 30) >= self.at
+                and math.min(self.total, row.top + row.height + 10) <= self.at + view then
+                to = row
+                if middle < self.at then break end      -- above: the first one; below: the last
+            end
+        end
+        if not to then return false end
+        if cursor == on.add and to.add and to.add:IsShown() then to = to.add end
+        return ns.DPad.MoveTo(to)
+    end
+    local function Wheel(_, delta) list:ScrollTo(list.at - Num(delta, 0) * 80); list:Keep() end
     scroll:SetScript("OnMouseWheel", Wheel)
     bar:SetScript("OnMouseWheel", Wheel)
     scroll:SetScript("OnVerticalScroll", function(_, offset)
@@ -491,6 +515,7 @@ function L.List(parent, options)
         if not topEdge or view <= 0 then return end
         local share = (topEdge - y / scale) / view
         list:ScrollTo(share * list.total - view / 2)
+        list:Keep()
     end
     bar:SetScript("OnMouseDown", function()
         SlideToPointer()

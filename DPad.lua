@@ -264,6 +264,22 @@ function Pad.Land(root, button)
     return true
 end
 
+-- Puts the cursor on another button of the window it is in.
+function Pad.MoveTo(button)
+    if Fighting() or not (SmartNavigation and SmartNavigation.SetTargetButtonForFrame) then return false end
+    local root, steps = button, 0
+    while root and not root.SmartNavigationOnSelect and steps < 40 do root, steps = root.GetParent and root:GetParent() or nil, steps + 1 end
+    if not (root and root.SmartNavigationOnSelect) then return false end
+    return (pcall(SmartNavigation.SetTargetButtonForFrame, SmartNavigation, root, button))
+end
+
+-- The button the cursor is on, with the controller in use.
+function Pad.Current()
+    if not (SmartNavigation and SmartNavigation.GetCurrentButton) or (Pad.PadUI and not Pad.PadUI()) then return nil end
+    local ok, button = pcall(SmartNavigation.GetCurrentButton, SmartNavigation)
+    return ok and type(button) == "table" and button or nil
+end
+
 -- Follows the game's cursor on `root` (the add-on's window).
 function Pad.Follow(root)
     root.SmartNavigationOnSelect = function(_, button)
@@ -284,6 +300,8 @@ function Pad.Follow(root)
         local ok, button = pcall(SmartNavigation.GetCurrentButton, SmartNavigation)
         if not (ok and button and button.IsVisible) then return end
         if not button:IsVisible() then pcall(Pad.Land, root, button) return end
+        local list = button.padList or button.lookRow and button.lookRow.padList
+        if list and list.Keep and select(2, pcall(list.Keep, list)) == true then return end
         if button == lastButton and sameFor < 1 then return end
         if Pad.covered and select(2, pcall(Pad.Land, root, button)) == true then return end
         lastButton, sameFor = button, 0

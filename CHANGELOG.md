@@ -1,5 +1,9 @@
 # GamepadMacros
 
+## 0.19.2
+
+- **Fixed: the controller's yellow arrow could float outside the window** when the list was scrolled with the mouse wheel or the scroll bar. The cursor now moves along to the nearest macro you can see.
+
 ## 0.19.1
 
 - **With a controller, the cursor starts on your macros,** on the one you looked at last, not on Options.

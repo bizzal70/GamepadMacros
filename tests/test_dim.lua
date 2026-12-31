@@ -82,3 +82,51 @@ check(scans == scansBefore, "switching back and forth again doesn't look through
 MACROS[1].body = "#showtooltip\n/use item:118"
 Fire("UPDATE_MACROS"); RunAfters()
 check(pad.icon.__desaturated == false and ActionButton1.icon.__desaturated == false, "with no idle macro every button is lit")
+
+-- The list scrolled away from under the controller's cursor (seen 31 Dec
+-- 2026: the yellow arrow below the window): the cursor comes along.
+do
+    ns.Look.accent = ns.Look.accent or { 1, 1, 1 }
+    local list = ns.Look.List(CreateFrame("Frame"), {})
+    list.scroll.GetHeight = function() return 400 end
+    list.scroll.GetWidth = function() return 300 end
+    local entries = { { head = "First" } }
+    for i = 1, 30 do entries[#entries + 1] = { item = i } end
+    list:Set(entries, function(row) row.add:Show() end)
+    local root, cursor, moves = CreateFrame("Frame"), nil, 0
+    root.SmartNavigationOnSelect = function() end
+    for _, row in ipairs(list.rows) do
+        row.GetParent = function() return root end
+        -- (The fake game's frames answer to every name.)
+        row.SmartNavigationOnSelect, row.add.SmartNavigationOnSelect = false, false
+        row.add.GetParent = function() return row end
+    end
+    local savedNav, savedPad = SmartNavigation, ns.DPad.PadUI
+    ns.DPad.PadUI = function() return true end
+    SmartNavigation = { GetCurrentButton = function() return cursor end,
+        SetTargetButtonForFrame = function(_, window, to) assert(window == root); cursor = to; moves = moves + 1; list:Reveal(to.lookRow or to) end }
+    local function InSight()
+        local row = cursor.lookRow or cursor
+        return row.top >= list.at and row.top + row.height <= list.at + 400
+    end
+    local wheel = list.scroll.__scripts.OnMouseWheel
+    cursor = list.rows[2]
+    wheel(nil, -1)
+    check(moves == 0 or InSight(), "keep: a little scroll leaves the cursor in sight")
+    for _ = 1, 40 do wheel(nil, -1); local r = cursor.lookRow or cursor; local mid = r.top + r.height / 2; assert(mid >= list.at and mid <= list.at + 400, "lost going down at " .. list.at) end
+    check(cursor ~= list.rows[2] and list.at > 0 and list.at == list.total - 400, "keep: scrolled to the end, the cursor came along")
+    for _ = 1, 40 do wheel(nil, 1); local r = cursor.lookRow or cursor; local mid = r.top + r.height / 2; assert(mid >= list.at and mid <= list.at + 400, "lost going up at " .. list.at) end
+    check(list.at == 0, "keep: and all the way back up")
+    cursor = list.rows[2].add
+    for _ = 1, 10 do wheel(nil, -1) end
+    check(cursor.lookRow.top + 22 >= list.at and cursor.lookRow ~= nil and cursor == cursor.lookRow.add, "keep: from a row's own button to another row's own button")
+    list:ScrollTo(0); cursor = list.rows[30]
+    check(list:Keep() == true and InSight(), "keep: far below, as in the screenshot")
+    moves, cursor = 0, CreateFrame("Button")
+    wheel(nil, -1)
+    check(moves == 0, "keep: a cursor somewhere else stays there")
+    ns.DPad.PadUI = function() return false end
+    cursor = list.rows[1]; list:ScrollTo(900); wheel(nil, -1)
+    check(moves == 0, "keep: nothing with mouse and keyboard")
+    SmartNavigation, ns.DPad.PadUI = savedNav, savedPad
+end
